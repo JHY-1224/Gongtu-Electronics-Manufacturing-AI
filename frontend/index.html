@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>工途智答 · 电子制造工作台</title>
+  <link rel="stylesheet" href="/assets/styles.css?v=040">
+  <script src="/assets/workbench.js?v=070" type="module"></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+        <div><strong>工途智答</strong><small>电子制造工作台</small></div>
+      </div>
+      <nav aria-label="工作台">
+        <button class="nav-link" data-page="dashboard">制造运营驾驶舱</button>
+        <button class="nav-link active" data-page="assistant" aria-current="page">AI 智能助手</button>
+        <button class="nav-link" data-page="process">制造工艺中心</button>
+        <button class="nav-link" data-page="inspection">质量检测中心</button>
+        <button class="nav-link" data-page="equipment">设备运维中心</button>
+        <button class="nav-link" data-page="alarms">智能预警中心</button>
+        <button class="nav-link" data-page="knowledge">企业知识中心</button>
+        <button class="nav-link" data-page="tasks">Agent 任务中心</button>
+        <button class="nav-link" data-page="integrations">企业系统集成</button>
+        <button class="nav-link" data-page="audit">权限和审计管理</button>
+      </nav>
+      <div class="sidebar-footer">
+        <span class="dot"></span><div>本地开发环境<small>PCBA / EMS</small></div>
+      </div>
+    </aside>
+    <main>
+      <header class="topbar">
+        <div class="breadcrumb"><span>工作台</span><b>›</b><strong id="route-label">工艺问答</strong></div>
+        <div class="top-actions">
+          <div id="top-status" class="status-chip" role="status"><i></i><span>检查模型环境</span></div>
+          <button id="staff-session" class="button secondary" type="button">登录</button>
+        </div>
+      </header>
+
+      <section id="assistant-page" class="page">
+        <div class="page-opening">
+          <div><h1>工艺问答</h1><p>提交电子装联问题、板面图像或语音，核对工序与质量证据。</p></div>
+          <button class="button secondary" id="open-ledger" type="button">打开检测台账 <span aria-hidden="true">→</span></button>
+        </div>
+        <div class="workspace-grid">
+          <div class="workspace-primary">
+            <section class="card composer">
+              <div class="modebar" role="group" aria-label="输入方式">
+                <button class="mode active" data-mode="text" aria-pressed="true"><span>Aa</span>文本</button>
+                <button class="mode" data-mode="vision" aria-pressed="false"><span>◩</span>图文</button>
+                <button class="mode" data-mode="speech" aria-pressed="false"><span>♩</span>语音</button>
+              </div>
+              <form id="ask-form" class="compose-body">
+                <div id="attachment" class="attachment" hidden><span id="attachment-label"></span><button type="button" class="text-button" id="clear-attachment">移除</button></div>
+                <div id="image-input" class="input-strip" hidden>
+                  <label class="button secondary" for="question-image">选择板面图片</label>
+                  <input class="visually-hidden" id="question-image" type="file" accept="image/jpeg,image/png,image/webp">
+                  <span>JPEG、PNG、WebP · 至多 8 MB</span>
+                </div>
+                <div id="audio-input" class="voice-tools" hidden>
+                  <div class="input-strip">
+                    <button type="button" class="button secondary" id="record">开始录音</button>
+                    <label class="button secondary" for="question-audio">上传语音</label>
+                    <input class="visually-hidden" id="question-audio" type="file" accept="audio/*,.wav,.m4a,.webm">
+                    <span>至多 60 秒</span>
+                  </div>
+                  <p id="voice-status" class="muted" role="status">转写后可编辑，再作为问题发送。</p>
+                </div>
+                <label for="question" class="visually-hidden">输入工艺问题</label>
+                <textarea id="question" rows="4" maxlength="2000" placeholder="例如，SPI 提示锡膏体积偏低，怎样核对同板测量和炉后 AOI？"></textarea>
+                <div class="composer-footer">
+                  <span id="input-status" class="muted" role="status">在本机处理输入</span>
+                  <button class="button primary" id="send" type="submit">提交分析 <span aria-hidden="true">↗</span></button>
+                </div>
+              </form>
+            </section>
+
+            <section id="answer-card" class="card answer-card" aria-live="polite" hidden>
+              <div class="card-heading"><h2>分析结果</h2><span class="muted" id="answer-meta"></span><button id="answer-tts" class="text-button" type="button" hidden>语音播报</button></div>
+              <div id="answer-text" class="answer-text"></div>
+              <div id="answer-refs" class="references"></div>
+              <audio id="answer-audio" controls hidden></audio>
+            </section>
+
+            <section class="starter">
+              <h2>常用问题</h2>
+              <div class="starter-grid">
+                <button class="starter-item" data-question="SPI 报警锡膏体积偏低时，如何核对印刷参数、测量限值和同板 AOI 结果？">
+                  <strong>锡膏印刷异常</strong><span>核对 SPI 数值、配方和板号</span><b aria-hidden="true">↗</b>
+                </button>
+                <button class="starter-item" data-question="AOI 报警疑似缺件，如何区分真实漏装、BOM 标注不装和设备误报？">
+                  <strong>AOI 缺件复判</strong><span>对照 BOM、DNP 与同板位号</span><b aria-hidden="true">↗</b>
+                </button>
+                <button class="starter-item" data-question="只有 BGA 区域的板面照片，怎样补齐 AXI 和人工复判证据？">
+                  <strong>BGA 隐蔽焊点</strong><span>核对 AXI 与人工复判证据</span><b aria-hidden="true">↗</b>
+                </button>
+              </div>
+            </section>
+          </div>
+
+          <aside class="workspace-side">
+            <section class="card">
+              <div class="card-heading"><h2>图文分析样例</h2><span class="tag">DEMO</span></div>
+              <figure class="board-preview">
+                <img src="/api/examples/board" alt="模拟 AOI 焊盘图，标记 U12-2">
+              </figure>
+              <div class="sample-footer">
+                <div><strong>模拟 AOI 图</strong><small>查看可见焊盘和证据缺口</small></div>
+                <button class="text-button" id="use-example" type="button">使用样例 ↗</button>
+              </div>
+            </section>
+            <section class="card model-card">
+              <div class="card-heading"><h2>模型运行状态</h2><button class="text-button" id="reload-status" type="button">刷新</button></div>
+              <ul class="models">
+                <li><div><strong>文本问答</strong><small>Qwen3.5-9B</small></div><span class="model-state" data-engine="text">检查中</span></li>
+                <li><div><strong>图文分析</strong><small>Qwen3-VL-8B</small></div><span class="model-state" data-engine="vision">检查中</span></li>
+                <li><div><strong>语音转写</strong><small>Qwen3-ASR-1.7B</small></div><span class="model-state" data-engine="speech">检查中</span></li>
+              </ul>
+            </section>
+          </aside>
+        </div>
+      </section>
+
+      <section id="inspection-page" class="page" hidden>
+        <div class="page-opening">
+          <div><h1>检测台账</h1><p>按板号追溯 SPI 初检、AOI 返修复测和 AXI 图像证据。</p></div>
+          <div class="ledger-actions">
+            <button class="button secondary" id="new-inspection" type="button">新建检测</button>
+            <button class="button secondary" id="mapped-inspection" type="button">映射导入</button>
+            <button class="button primary" id="import-spi" type="button">导入 SPI</button>
+            <button class="button secondary" id="run-visual-batch" type="button">视觉批次 <span id="batch-selection">0</span></button>
+          </div>
+        </div>
+        <p id="ledger-message" class="ledger-message" role="status" hidden></p>
+        <div class="ledger-layout">
+          <section class="card ledger">
+            <form id="filter" class="filters">
+              <label for="stage-filter" class="visually-hidden">筛选工序</label>
+              <select id="stage-filter"><option value="">全部工序</option><option>SPI</option><option>AOI</option><option>AXI</option><option>ICT</option><option>FCT</option></select>
+              <label for="board-filter" class="visually-hidden">板号</label>
+              <input id="board-filter" placeholder="输入完整板号" maxlength="100">
+              <label for="side-filter" class="visually-hidden">筛选板面</label>
+              <select id="side-filter"><option value="">全部板面</option><option value="top">正面</option><option value="bottom">背面</option></select>
+              <label for="location-filter" class="visually-hidden">筛选位号</label>
+              <input id="location-filter" placeholder="输入完整位号" maxlength="100">
+              <button class="button secondary" type="submit">查询</button>
+            </form>
+            <div class="ledger-table">
+              <table>
+                <thead><tr><th>板号 / 事件</th><th>工序</th><th>机器判定</th><th>处理状态</th></tr></thead>
+                <tbody id="inspection-rows"></tbody>
+              </table>
+              <p class="empty" id="ledger-empty" role="status">读取台账…</p>
+            </div>
+          </section>
+          <section class="card ledger-detail" id="detail" aria-live="polite">
+            <div class="card-heading"><h2>检测详情</h2></div>
+            <p class="empty" id="detail-empty">选择一条检测记录查看原件与复判。</p>
+            <div id="detail-content" hidden>
+              <div class="detail-head" id="detail-head"></div>
+              <div id="detail-facts" class="detail-facts"></div>
+              <div id="detail-measurements" class="ledger-table" hidden></div>
+              <div id="detail-imports" class="detail-imports" hidden></div>
+              <img id="detail-image" alt="当前检测记录的图像证据" hidden>
+              <div id="axi-links" class="axi-links" hidden></div>
+              <section id="axi-detail" class="workflow" hidden>
+                <div class="workflow-title"><h3>AXI 原图与定位</h3><a id="axi-original" class="text-button" download>下载原图</a></div>
+                <div id="axi-meta" class="detail-facts"></div>
+                <canvas id="axi-image" role="img" aria-label="显示 AXI 原方向预览及定位框"></canvas>
+                <p id="axi-message" class="muted" role="status" hidden></p>
+                <div class="detail-actions">
+                  <button class="button secondary" id="axi-suggest" type="button">基座定位候选</button>
+                  <button class="button primary" id="axi-add-location" type="button">添加定位框</button>
+                  <button class="button secondary" id="axi-draw" type="button" aria-pressed="false">在图上框选</button>
+                  <button class="button secondary" id="axi-frame-review" type="button">整图复判</button>
+                </div>
+                <p id="axi-frame-review-status" class="muted"></p>
+                <ol id="axi-locations" class="axi-locations"></ol>
+              </section>
+              <section id="workflow" class="workflow" hidden>
+                <div class="workflow-title"><h3>同板返修闭环</h3><span id="workflow-state"></span></div>
+                <p id="workflow-hint" class="muted"></p>
+                <button class="button primary" id="workflow-action" type="button"></button>
+                <ol id="workflow-history" class="workflow-history"></ol>
+              </section>
+              <div class="detail-actions">
+                <button class="button secondary" id="analyze-inspection" type="button">交给工艺问答</button>
+                <button class="button primary" id="add-review" type="button">录入人工复判</button>
+                <button class="button secondary" id="axi-import" type="button" hidden>关联 AXI 原图</button>
+              </div>
+              <div id="review-history"></div>
+            </div>
+          </section>
+        </div>
+      </section>
+      <section id="platform-page" class="page" hidden>
+        <div class="page-opening"><h1 id="platform-title"></h1><div id="platform-actions" class="ledger-actions"></div></div>
+        <p class="platform-message muted" id="platform-status" role="status" hidden></p>
+        <div id="platform-content" class="platform-content"></div>
+      </section>
+      <footer class="workbench-footer">工途智答 · 电子制造工艺与设备智能决策平台</footer>
+    </main>
+  </div>
+
+  <dialog id="event-dialog">
+    <form id="event-form">
+      <div class="dialog-title"><h2>新建检测记录</h2><button type="button" class="text-button close-dialog" aria-label="关闭">关闭</button></div>
+      <div class="form-grid">
+        <label>来源标识<input name="source" required maxlength="100" placeholder="设备或导出来源"></label>
+        <label>检测事件号<input name="event_id" required maxlength="100"></label>
+        <label>板号<input name="board_id" required maxlength="100"></label>
+        <label>批次<input name="lot" maxlength="100"></label>
+        <label>工序<select name="stage"><option>SPI</option><option>AOI</option><option>AXI</option><option>ICT</option><option>FCT</option></select></label>
+        <label>板面<select name="side"><option value="top">正面</option><option value="bottom">背面</option></select></label>
+        <label>位号 / 焊盘<input name="location" maxlength="100"></label>
+        <label>机器判定<select name="machine_result"><option value="unknown">未提供</option><option value="pass">通过</option><option value="fail">报警</option></select></label>
+        <label>实际检测时间（选填）<input name="inspected_at" maxlength="60" placeholder="2026-12-10T09:14:00+08:00"></label>
+        <label>产品 SN<input name="product_sn" maxlength="100"></label>
+        <label>工单号<input name="work_order" maxlength="100"></label>
+        <label>设备编号<input name="equipment_id" maxlength="100"></label>
+        <label>工序细分<input name="process" maxlength="100"></label>
+      </div>
+      <details>
+        <summary>添加测量数值与限值</summary>
+        <div class="form-grid">
+          <label>测量项<input name="feature" placeholder="例如 锡膏体积"></label>
+          <label>统一单位<input name="unit" placeholder="例如 %"></label>
+          <label>实测值<input name="value" type="number" step="any"></label>
+          <label>下限<input name="lower" type="number" step="any"></label>
+          <label>上限<input name="upper" type="number" step="any"></label>
+        </div>
+      </details>
+      <label class="evidence-file">原始图片 <input name="image" type="file" accept="image/jpeg,image/png,image/webp"></label>
+      <div class="dialog-footer"><span class="form-message" role="status"></span><button class="button primary" type="submit">保存检测</button></div>
+    </form>
+  </dialog>
+  <dialog id="review-dialog">
+    <form id="review-form">
+      <div class="dialog-title"><h2>人工复判</h2><button type="button" class="text-button close-dialog" aria-label="关闭">关闭</button></div>
+      <p id="review-context" class="muted"></p>
+      <div class="form-grid">
+        <label>确认板号<input name="board_id" required maxlength="100"></label>
+        <label>复判人标识<input name="reviewer" required maxlength="100"></label>
+        <label>复判结论<select name="decision"><option value="confirmed_defect">确认缺陷</option><option value="false_call">设备误报</option><option value="reinspect">需复检</option></select></label>
+      </div>
+      <label class="review-note">复判依据<textarea name="note" required maxlength="1000" rows="3"></textarea></label>
+      <div class="dialog-footer"><span class="form-message" role="status"></span><button class="button primary" type="submit">追加复判</button></div>
+    </form>
+  </dialog>
+  <dialog id="spi-dialog">
+    <form id="spi-form">
+      <div class="dialog-title"><h2>导入 SPI 设备导出</h2><button type="button" class="text-button close-dialog">关闭</button></div>
+      <p class="muted dialog-intro">上传按模板整理的 UTF-8 CSV。每行对应一项量测，同一焊盘的各项量测使用相同的来源和事件号。单文件最多 2 MB / 2,000 行。</p>
+      <a class="text-button" href="/assets/spi-template.csv" download>下载 CSV 表头模板</a>
+      <label class="evidence-file">SPI 导出 CSV <input name="file" type="file" accept=".csv,text/csv" required></label>
+      <div class="dialog-footer"><span class="form-message" role="status"></span><button class="button primary" type="submit">校验并导入</button></div>
+    </form>
+  </dialog>
+  <dialog id="workflow-dialog">
+    <form id="workflow-form">
+      <div class="dialog-title"><h2 id="workflow-dialog-title"></h2><button type="button" class="text-button close-dialog">关闭</button></div>
+      <p class="muted dialog-intro" id="workflow-context"></p>
+      <div class="form-grid">
+        <label>确认板号<input name="board_id" required maxlength="100" autocomplete="off"></label>
+        <label>批次<input name="lot" required maxlength="100"></label>
+        <label>板面<select name="side"><option value="top">正面</option><option value="bottom">背面</option></select></label>
+        <label>位号 / 焊盘<input name="location" required maxlength="100"></label>
+        <label>证据编号<input name="evidence_ref" required maxlength="100"></label>
+      </div>
+      <div id="workflow-fields" class="form-grid"></div>
+      <label class="review-note">依据与备注<textarea name="note" required maxlength="1000" rows="3"></textarea></label>
+      <div class="dialog-footer"><span class="form-message" role="status"></span><button class="button primary" type="submit">保存证据</button></div>
+    </form>
+  </dialog>
+  <dialog id="axi-import-dialog">
+    <form id="axi-import-form">
+      <div class="dialog-title"><h2>关联 AXI 原图</h2><button type="button" class="text-button close-dialog">关闭</button></div>
+      <p id="axi-import-context" class="muted dialog-intro"></p>
+      <div class="form-grid">
+        <label>确认板号<input name="board_id" required maxlength="100"></label>
+        <label>板面<select name="side"><option value="top">正面</option><option value="bottom">背面</option></select></label>
+        <label>位号 / 焊盘<input name="location" required maxlength="100"></label>
+        <label>AXI 设备或数据来源<input name="source" required maxlength="100"></label>
+        <label>AXI 事件号<input name="event_id" required maxlength="100"></label>
+        <label>来源图号<input name="image_id" required maxlength="100"></label>
+        <label>拍摄视图<select name="view"><option value="unspecified">未提供</option><option value="top_down">俯视</option><option value="oblique">斜视</option><option value="cross_section">切层</option></select></label>
+        <label>图像覆盖<select name="image_scope"><option value="local_field">位号局部视场</option><option value="whole_board">整板视场</option></select></label>
+        <label>来源类型<select name="provenance"><option value="device_export">设备导出</option><option value="research_sample">研究样例</option></select></label>
+        <label>来源索引（样例必填）<input name="source_ref" maxlength="100"></label>
+        <label>实际检测时间（选填）<input name="inspected_at" maxlength="60" placeholder="2026-12-10T09:14:00+08:00"></label>
+        <label>设备判定<select name="machine_result"><option value="unknown">未提供</option><option value="pass">通过</option><option value="fail">报警</option></select></label>
+      </div>
+      <label class="evidence-file">单帧原图（JPEG、PNG 或 WebP）
+        <input name="file" type="file" required accept="image/jpeg,image/png,image/webp">
+      </label>
+      <div class="dialog-footer"><span class="form-message" role="status"></span><button class="button primary" type="submit">导入并关联</button></div>
+    </form>
+  </dialog>
+  <dialog id="axi-location-dialog">
+    <form id="axi-location-form">
+      <div class="dialog-title"><h2>添加 AXI 定位框</h2><button type="button" class="text-button close-dialog">关闭</button></div>
+      <p id="axi-location-context" class="muted dialog-intro"></p>
+      <div class="form-grid">
+        <label>来源<select name="origin"><option value="manual">人工框选</option><option value="device">设备坐标</option></select></label>
+        <label>人员标识或设备报告号<input name="origin_ref" required maxlength="100"></label>
+        <label>疑似类型<select name="category"><option value="other">其他可疑影像</option><option value="void">疑似空洞</option><option value="bridge">疑似桥连</option><option value="insufficient_solder">疑似少锡</option><option value="suspected_open">疑似开焊</option></select></label>
+      </div>
+      <div class="form-grid axi-coordinates">
+        <label>左 x<input name="x1" type="number" required min="0" step="1"></label>
+        <label>上 y<input name="y1" type="number" required min="0" step="1"></label>
+        <label>右 x<input name="x2" type="number" required min="0" step="1"></label>
+        <label>下 y<input name="y2" type="number" required min="0" step="1"></label>
+      </div>
+      <label class="review-note">可见现象与依据<textarea name="note" required maxlength="1000" rows="3"></textarea></label>
+      <div class="dialog-footer"><span class="form-message" role="status"></span><button class="button primary" type="submit">保存定位框</button></div>
+    </form>
+  </dialog>
+  <dialog id="axi-review-dialog">
+    <form id="axi-review-form">
+      <div class="dialog-title"><h2 id="axi-review-title">AXI 定位框人工复判</h2><button type="button" class="text-button close-dialog">关闭</button></div>
+      <p id="axi-review-context" class="muted dialog-intro"></p>
+      <div class="form-grid">
+        <label>确认板号<input name="board_id" required maxlength="100"></label>
+        <label>复判人标识<input name="reviewer" required maxlength="100"></label>
+        <label>复判结论<select name="decision"><option value="reinspect">需复检</option><option value="confirmed_defect">确认缺陷</option><option value="false_call">排除候选</option></select></label>
+      </div>
+      <label class="review-note">复判依据<textarea name="note" required maxlength="1000" rows="3"></textarea></label>
+      <div class="dialog-footer"><span class="form-message" role="status"></span><button class="button primary" type="submit">追加 AXI 复判</button></div>
+    </form>
+  </dialog>
+  <dialog id="enterprise-dialog">
+    <form id="enterprise-form">
+      <div class="dialog-title"><h2 id="enterprise-dialog-title"></h2><button type="button" class="text-button close-dialog">关闭</button></div>
+      <div id="enterprise-fields" class="form-grid"></div>
+      <div class="dialog-footer"><span class="form-message" role="status"></span><button class="button primary" id="enterprise-submit" type="submit">保存</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

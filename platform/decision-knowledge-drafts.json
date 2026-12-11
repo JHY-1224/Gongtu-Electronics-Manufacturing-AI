@@ -1,0 +1,111 @@
+{
+  "revision": "0.7.0-r1",
+  "fixed_date": "2026-12-11",
+  "rights": "本项目自编导读；外部公开参考只列出处链接，未纳入第三方原文、阈值、图像或厂商手册。",
+  "drafts": [
+    {
+      "key": "smt",
+      "space": "pcba",
+      "title": "SMT 过站与批次工艺对照",
+      "process_ref": "PLACE",
+      "references": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC9228397/"
+      ],
+      "paragraph": "先核对工单、板号、产品型号、工艺路线和配方修订。对照板须记录同一产线和生产批次，比较时保留重复过站、未测和改配方的数量。把印刷、贴装、回流与检测记录按过站时间排列，发现共现后用原记录和独立复测核验。"
+    },
+    {
+      "key": "spi",
+      "space": "pcba",
+      "title": "SPI 锡膏量测与规格核对",
+      "process_ref": "SPI",
+      "references": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC9228397/"
+      ],
+      "paragraph": "锡膏面积、高度、体积和 X/Y 偏移分项记录。核对比例量与有量纲数值、板面和焊盘位号，统计时按设备与配方修订分组。超过适用规格时回读该板原记录和生效日期，并对比同批合格板与检测设备量测条件。"
+    },
+    {
+      "key": "aoi",
+      "space": "quality",
+      "title": "AOI 可见缺陷与复判抽样",
+      "process_ref": "AOI",
+      "references": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC9228397/",
+        "https://www.electronics.org/meetyourstandards"
+      ],
+      "paragraph": "在同板同面同位号核对错件、偏移或可见焊接形态，保留原图、光照、机器判定和人工结论。按已复判报警计算排除比例，记录仍未复判的报警数。若要评估漏检，还需独立抽查设备放过的样本。"
+    },
+    {
+      "key": "axi",
+      "space": "vision",
+      "title": "AXI 投影视域和同点图像证据",
+      "process_ref": "AXI",
+      "references": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC9228397/",
+        "https://www.electronics.org/meetyourstandards"
+      ],
+      "paragraph": "保留 X 射线覆盖范围、放大比例和定位框原始像素坐标。多投影先核对板号、方向和坐标，再由复判人员评估重叠或遮挡。光学图像可作同点旁证，内部结构结论依赖对应视域和适用的 X 射线证据。"
+    },
+    {
+      "key": "reflow",
+      "space": "pcba",
+      "title": "回流焊实际板温曲线核对",
+      "process_ref": "REFLOW",
+      "references": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC9228397/"
+      ],
+      "paragraph": "归档绑定到同板过站的测温通道、时间与设备，分别核对各通道峰值、升降温和液相线以上时间。有效规格由对应产品、材料、设备和配方的受控文件给出。相邻测温点间隔过长时补采原曲线，比较时保留采样缺口和位置差异。"
+    },
+    {
+      "key": "motor",
+      "space": "electrical",
+      "title": "工业电机与风机的运行基线",
+      "process_ref": null,
+      "references": [
+        "https://www.fluke.com/en/learn/blog/thermal-imaging/troubleshoot-motors-and-drives",
+        "https://www.fluke.com/en-us/learn/blog/motors-drives-pumps-compressors/5-tests-motor-drive-efficiency"
+      ],
+      "paragraph": "在对应设备、通道、单位和负载条件下比较电流、转速、温度和振动。趋势偏移是复核线索，应复读状态和传感器记录。热像核对表面材料、采集工况与校准记录，波形核对采样率与连续性后再评估频率成分。"
+    },
+    {
+      "key": "inverter",
+      "space": "electrical",
+      "title": "变频器异常的手册与数据核对",
+      "process_ref": null,
+      "references": [
+        "https://www.fluke.com/en-us/learn/blog/motors-drives-pumps-compressors/5-tests-motor-drive-efficiency"
+      ],
+      "paragraph": "以实际资产铭牌、驱动型号、固件版本和报警时刻定位授权手册。查询该设备运行模式和上下游关联记录作为上下文。把检查记录、维修工单和处置后复测归档，由授权专业人员审核。"
+    },
+    {
+      "key": "alarms",
+      "space": "faults",
+      "title": "设备报警知识卡的适用范围",
+      "process_ref": null,
+      "references": [
+        "https://www.fluke.com/en-us/learn/blog/motors-drives-pumps-compressors/5-tests-motor-drive-efficiency"
+      ],
+      "paragraph": "按厂家、设备型号和适用版本登记报警卡。区分厂家原文、现场回执和待查原因，触发条件填写手册出处及定位。相同字符串出现于不同机型时逐个匹配，归档实际设备和准确时间，确认结论保留复测证据。"
+    },
+    {
+      "key": "maintenance",
+      "space": "procedures",
+      "title": "维修前后证据和复测交接",
+      "process_ref": null,
+      "references": [
+        "https://www.fluke.com/en/learn/blog/thermal-imaging/troubleshoot-motors-and-drives"
+      ],
+      "paragraph": "以已确认维修回执为比较边界，分别列出前后有效样本、覆盖时间和工况。对停机、负载变动、传感器更换和测点单位变化做说明。将维修措施、人工确认和复测原件整理成待审核草稿。"
+    },
+    {
+      "key": "spc",
+      "space": "quality",
+      "title": "SPC 控制图与质量指标分母",
+      "process_ref": null,
+      "references": [
+        "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc322.htm",
+        "https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm"
+      ],
+      "paragraph": "选定测量粒度和时间排序，用相邻移动极差估计个体图的过程变异，缺测断开相邻关系。规格限查生效的受控版本，控制限从当前统计样本估计。过程能力还需验证受控、抽样和分布条件。统计良率时同时公开已知分母与未知数量。"
+    }
+  ]
+}

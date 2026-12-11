@@ -1,0 +1,62 @@
+{
+  "engineering_revision": "0.8.0",
+  "training_allowed": false,
+  "execution_order": [
+    "text",
+    "vision",
+    "asr"
+  ],
+  "output_policy": {
+    "unique_run_id": true,
+    "automatic_merge": false,
+    "persist_checkpoint": true
+  },
+  "text": {
+    "expected_architecture": "Qwen3_5ForConditionalGeneration",
+    "scope": "language_only_lora",
+    "preflight_token_limit": 4096,
+    "candidate_modes": [
+      "bf16_lora",
+      "nf4_qlora_comparison_if_needed"
+    ],
+    "rank": null,
+    "alpha": null,
+    "learning_rate": null,
+    "optimizer": null,
+    "epochs": null
+  },
+  "vision": {
+    "expected_architecture": "Qwen3VLForConditionalGeneration",
+    "scope": "separate_vision_base_lora",
+    "preflight_token_limit": 4096,
+    "candidate_modes": [
+      "nf4_qlora_with_precision_and_module_audit",
+      "bf16_lora_if_budget_allows"
+    ],
+    "rank": null,
+    "alpha": null,
+    "learning_rate": null,
+    "optimizer": null,
+    "epochs": null,
+    "cpu_dry_run_image_pixels": {
+      "min": 65536,
+      "max": 1572864
+    }
+  },
+  "asr": {
+    "expected_architecture": "Qwen3ASRForConditionalGeneration",
+    "scope": "base_evaluation_first",
+    "preflight_sample_rate": 16000,
+    "candidate_modes": [
+      "eval_only"
+    ],
+    "rank": null,
+    "alpha": null,
+    "learning_rate": null,
+    "optimizer": null,
+    "epochs": null
+  },
+  "tts": {
+    "scope": "reuse_existing_mac_system_voice"
+  }
+}

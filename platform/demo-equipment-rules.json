@@ -1,0 +1,11 @@
+{
+  "data_origin": "synthetic",
+  "environment": "demo",
+  "is_production": false,
+  "version": "demo-v1",
+  "liquidus_c": "210",
+  "rules": [
+    {"id": "DEMO-REFLOW-FAN-I", "equipment_id": "REFLOW-01", "measurement_code": "FAN_I", "unit": "A", "upper": "4.0", "severity": "major"},
+    {"id": "DEMO-REFLOW-FAN-T", "equipment_id": "REFLOW-01", "measurement_code": "FAN_TEMP", "unit": "degC", "upper": "70", "severity": "major"}
+  ]
+}
