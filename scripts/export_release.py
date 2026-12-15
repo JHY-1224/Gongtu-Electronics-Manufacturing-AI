@@ -25,7 +25,7 @@ def export(target, license_file):
         [OFFICIAL, Path("requirements.txt"), Path("requirements.lock.txt"), Path("docs/GONGTU_PUBLIC_QUICKSTART.md"),
          Path("docs/GONGTU_FACTORY_SHIFT_INTAKE.md"), Path("scripts/verify_text_v13.py")] +
         [Path("docs/text-qa-v13") / name for name in (
-            "README.md", "manifest.json", "review-index.tsv", "text-config.json",
+            "README.md", "manifest.json", "review-index.tsv", "text-config.json", "metrics.json",
         )],
     )
     for rel in source_paths:

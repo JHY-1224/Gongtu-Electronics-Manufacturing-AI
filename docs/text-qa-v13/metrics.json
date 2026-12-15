@@ -1,0 +1,126 @@
+{
+  "version": "pcba-text-qa-20261215-v13",
+  "model": "Qwen/Qwen3.5-9B",
+  "scope": "development_direct_first_answer",
+  "minimum_correct": 142,
+  "meets_target": false,
+  "scores": {
+    "base": {
+      "original": {
+        "correct": 89,
+        "total": 120,
+        "percent": 74.17
+      },
+      "supplement": {
+        "correct": 21,
+        "total": 24,
+        "percent": 87.5
+      },
+      "combined": {
+        "correct": 110,
+        "total": 144,
+        "percent": 76.39
+      },
+      "verdicts": {
+        "通过": 110,
+        "追加错误": 24,
+        "核心错误": 10
+      },
+      "nonempty": 144,
+      "stops": 144,
+      "median_tokens": 39.0
+    },
+    "v12": {
+      "original": {
+        "correct": 104,
+        "total": 120,
+        "percent": 86.67
+      },
+      "supplement": {
+        "correct": 22,
+        "total": 24,
+        "percent": 91.67
+      },
+      "combined": {
+        "correct": 126,
+        "total": 144,
+        "percent": 87.5
+      },
+      "verdicts": {
+        "通过": 126,
+        "追加错误": 6,
+        "核心错误": 11,
+        "要点缺失": 1
+      },
+      "nonempty": 144,
+      "stops": 144,
+      "median_tokens": 16.5
+    },
+    "v13": {
+      "original": {
+        "correct": 108,
+        "total": 120,
+        "percent": 90.0
+      },
+      "supplement": {
+        "correct": 22,
+        "total": 24,
+        "percent": 91.67
+      },
+      "combined": {
+        "correct": 130,
+        "total": 144,
+        "percent": 90.28
+      },
+      "verdicts": {
+        "通过": 130,
+        "追加错误": 4,
+        "核心错误": 7,
+        "要点缺失": 3
+      },
+      "nonempty": 144,
+      "stops": 144,
+      "median_tokens": 19.0
+    }
+  },
+  "changes_from_v12": {
+    "gained": 6,
+    "lost": 2,
+    "persistent": 12
+  },
+  "previous_errors": {
+    "核心错误": {
+      "previous": 11,
+      "resolved": 4
+    },
+    "要点缺失": {
+      "previous": 1,
+      "resolved": 0
+    },
+    "追加错误": {
+      "previous": 6,
+      "resolved": 2
+    }
+  },
+  "base_drift": 0,
+  "training": {
+    "smoke": {
+      "steps": 1,
+      "train_loss": 1.498289704322815,
+      "validation_loss": null,
+      "reload_loss": 2.989253282546997,
+      "updated_layers": 16,
+      "adapter_sha256": "fb14b007fd31bb3a63643b75909b7cbd74e44ce73650cb8d8caacd67cfbd43cd"
+    },
+    "train": {
+      "steps": 28,
+      "train_loss": 2.6753968000411987,
+      "validation_loss": 3.00335431098938,
+      "reload_loss": 2.3029592037200928,
+      "updated_layers": 16,
+      "adapter_sha256": "5f1adb0d3e79616f3f037f7fab56e022c759b5b7a6055d5227715b170f090c09"
+    }
+  },
+  "technical_review": true,
+  "independent_acceptance": false
+}
