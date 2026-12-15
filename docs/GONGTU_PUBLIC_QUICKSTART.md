@@ -23,6 +23,8 @@ export GONGTU_RUNTIME_DIR="$PWD/.runtime/local"
 
 ## 独立训练工程预检
 
+文字问答开发记录见 [v13 全量修订与评测](https://github.com/JHY-1224/Gongtu-Electronics-Manufacturing-AI/tree/main/docs/text-qa-v13)，包含 24 个主题、224 条训练与 24 条损失验证的修订索引，以及本地校验方法。
+
 训练和验证数据位于获准的独立 `trainer-inputs` 目录，三个模态子目录分别为 `text`、`vision`、`asr`。本仓库附官方模型身份和摘要清单，基座文件由操作者按固定版本准备。锁定题、评分件、企业原件和模型权重单独保管。
 
 在有 Transformers、NumPy 和 Pillow 的 CPU 环境加载固定的三套原生配置及处理组件。`--metadata` 指向包含三个官方模型目录的上级目录。命令只检查 train／validation。

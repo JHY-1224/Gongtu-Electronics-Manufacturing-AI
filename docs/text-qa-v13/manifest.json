@@ -1,0 +1,67 @@
+{
+  "version": "pcba-text-qa-20261215-v13",
+  "model": "Qwen/Qwen3.5-9B",
+  "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+  "training_allowed": false,
+  "training_rows": 224,
+  "validation_only": 24,
+  "development_only": [
+    120,
+    24
+  ],
+  "minimum_correct": 142,
+  "distinct_questions": 392,
+  "max_tokens": {
+    "train": 239,
+    "validation": 190,
+    "probe_prompt": 186
+  },
+  "review": {
+    "topics": {
+      "晶圆制造": 6,
+      "芯片封装": 9,
+      "印制板结构": 7,
+      "制板工艺": 7,
+      "设计与投产资料": 9,
+      "常用元器件": 7,
+      "封装与外形": 9,
+      "静电防护": 5,
+      "湿敏器件": 15,
+      "焊料与助焊剂": 10,
+      "锡膏印刷": 6,
+      "锡膏检测": 5,
+      "供料与包装": 15,
+      "贴装设备": 9,
+      "回流焊": 6,
+      "插件与波峰焊": 13,
+      "焊接缺陷": 13,
+      "自动光学检测": 11,
+      "射线与内部检测": 9,
+      "电路板电测": 15,
+      "烧录与功能测试": 9,
+      "返修与清洗": 6,
+      "点胶与防护": 15,
+      "线束与连接": 8
+    },
+    "actions": {
+      "替换": 25,
+      "保留": 67,
+      "补条件": 41,
+      "简化": 42,
+      "改写": 46,
+      "纠偏": 3
+    },
+    "changed": 157,
+    "questions_changed": 100,
+    "answers_changed": 155
+  },
+  "index_sha256": "e86f6d04f853f19ed406640dd28ba18950911a2b6d7203c9ebdb6c7f2a28ff93",
+  "source_manifest_sha256": "d3a33cebec1a79436ac7b1d29c579d2567543a49b7d0a817ee2a13b391ccc6a7",
+  "files": {
+    "inputs/text/train.messages.jsonl": "1daab5ef496deaa10159502bb37097ba0ec72de4b943f1c9f711a2910d66d051",
+    "inputs/text/validation.messages.jsonl": "6bd789b7025ae4e9cdc6f7e0857c3d6fa33bf317e113e5a9a2576f2051ac620b",
+    "probe.jsonl": "98b1bd3067952539ef4e405f8e5a63472b16913f01cd461afc327a27df54666a",
+    "text-config.json": "0a06fd455690ca507675f46e6908ac6740b8318633896685a84480f5fcf20475",
+    "pending.json": "14645fc97e19801c92e35d76180abbe7fc201a8152cce7ae89516d483502bd85"
+  }
+}
