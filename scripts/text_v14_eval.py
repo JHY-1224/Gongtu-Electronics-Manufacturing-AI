@@ -9,9 +9,10 @@ stage=sys.argv[1]
 assert stage in ("A","B","smoke")
 folder=Path(stage)
 arm="B" if stage=="smoke" else stage
-splits,signed=inputs(arm)
+splits,signed,training_config=inputs(arm)
 model_dir,rev,base_hash=model_info()
 run=read(folder/"run.json")
+assert run["config"]==training_config and run["data"]==signed["split_sha256"]
 assert run["arm"]==arm and run["revision"]==rev and run["base_file_digests"]==base_hash
 assert run["smoke_only"]==(stage=="smoke") and run["steps"]==(1 if stage=="smoke" else 28)
 assert run["approval_sha256"]==digest(Path("text-approval.json"))
