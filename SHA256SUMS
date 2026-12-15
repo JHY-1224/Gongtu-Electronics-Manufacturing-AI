@@ -10,7 +10,9 @@ d26c595ba944cf883424c04730d5fbd757822a5d8c33f87bb6e033c45211b4be  docs/text-qa-v
 e86f6d04f853f19ed406640dd28ba18950911a2b6d7203c9ebdb6c7f2a28ff93  docs/text-qa-v13/review-index.tsv
 0a06fd455690ca507675f46e6908ac6740b8318633896685a84480f5fcf20475  docs/text-qa-v13/text-config.json
 6558efecab52242bfdf3b82f3d85977983abaa538faf28c912951e9c960b2f2d  docs/text-qa-v14/README.md
+c11d751522edd844e4c54ccccc2fbdefe0d085c62f55c5e1a3dd660c0e348cee  docs/text-qa-v14/RESULTS.md
 fb9cdc441066d65b3f09b9f67d436ed902ae5705af0150da7b595f68b233e1df  docs/text-qa-v14/manifest.json
+0fafc2b8e3f881f25f3170584fe66be4835526bbf2ed492bed2cf4ab0bbaa021  docs/text-qa-v14/metrics.json
 43fb1d82870ae1d9608d5586c00443a426090cda1be76fd236721d22ca2b5cf9  docs/text-qa-v14/review-index.tsv
 63c105acbd88cfcda7247b964c4d71d36586fd54564d0f676eeecf77c6553727  docs/text-qa-v14/text-config.json
 65a1753a4bfb75b37e3fafb9c8f6d1d533fe7adbdd52695cbe97bcc56f91af7a  frontend/decision.js
