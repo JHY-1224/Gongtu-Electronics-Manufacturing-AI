@@ -6,6 +6,8 @@
 
 问答默认使用[工途微调服务](docs/GONGTU_SEALED_SERVICE.md)。先启动私有 GPU 网关、建立隧道并设置 `GONGTU_INFERENCE_TOKEN_FILE`。未连接时可浏览工作台，推理不会自动转发。可选配[百炼文字、判断、图片和语音参考](docs/GONGTU_DUAL_UI.md#可选的阿里云百炼参考)，每次外发前需登录并确认。源码包不含密钥。
 
+0.9.0 交付对应业务接口 0.7.1。开发仓库包含应用和构建工具，受限附件只随授权客户包分发。请参阅[交付构建与验收范围](docs/GONGTU_SEALED_SERVICE.md#交付构建与验收范围)。
+
 ## Mac 本机运行
 
 使用 Python 3.12 在独立环境安装运行依赖。工作台默认绑定 `127.0.0.1`，配置 `GONGTU_REQUIRE_LOGIN=1` 后，旧检测和问答入口也要求登录。

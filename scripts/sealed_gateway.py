@@ -25,7 +25,10 @@ API = FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
 def stop(role):
     child = WORKERS.pop(role, None)
     if child:
-        child.stdin.close()
+        try:
+            child.stdin.close()
+        except BrokenPipeError:
+            pass
         try:
             child.wait(timeout=6)
         except subprocess.TimeoutExpired:
@@ -47,6 +50,8 @@ def start(role):
         stop("speech")
     if role in ("speech", "tts"):
         stop("vision")
+    if role in WORKERS and WORKERS[role].poll() is not None:
+        stop(role)
     if role not in WORKERS:
         env = {k: os.environ[k] for k in (
             "PATH", "HOME", "LD_LIBRARY_PATH", "CUDA_VISIBLE_DEVICES", "LANG", "TMPDIR"
@@ -115,4 +120,4 @@ if __name__ == "__main__":
         raise ValueError("推理环境不完整")
     API.state.release = verify(API.state.bundle)
     print("Verified", API.state.release, flush=True)
-    uvicorn.run(API, host="127.0.0.1", port=59389, access_log=False, limit_concurrency=12)
+    uvicorn.run(API, host="127.0.0.1", port=int(os.getenv("GONGTU_GATEWAY_PORT", "59389")), access_log=False, limit_concurrency=12)

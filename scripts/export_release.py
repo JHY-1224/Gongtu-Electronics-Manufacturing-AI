@@ -1,6 +1,7 @@
 """Assemble a clean source candidate from the explicit public file list."""
 
 import argparse
+import re
 import shutil
 from pathlib import Path
 
@@ -22,11 +23,20 @@ def export(target, license_file):
             "export_release", "factory_shift", "simulate_factory_shift", "fetch_local_models", "generate_demo_sources", "import_decision_knowledge_drafts",
             "verify_demo_integration", "verify_gongtu_051", "verify_gongtu_052", "verify_gongtu_060_browser", "verify_gongtu_070",
         )] +
-        [OFFICIAL, Path("requirements.txt"), Path("requirements.lock.txt"), Path("docs/GONGTU_PUBLIC_QUICKSTART.md"),
+        [Path("delivery") / name for name in (
+            "README.md", "start.py", "requirements/web.txt", "requirements/text.txt",
+            "requirements/speech.txt", "requirements/tts.txt",
+        )] +
+        [Path("scripts/build_customer.py"), OFFICIAL, Path("requirements.txt"), Path("requirements.lock.txt"), Path("docs/GONGTU_PUBLIC_QUICKSTART.md"),
          Path("scripts/sealed_models.json"), Path("scripts/sealed_gateway.py"), Path("scripts/sealed_worker.py"),
          Path("scripts/verify_sealed_models.py"), Path("docs/GONGTU_SEALED_SERVICE.md"),
          Path("frontend/chat-icon.svg"), Path("frontend/task-empty.svg"), Path("scripts/verify_chat_switch.cjs"), Path("docs/GONGTU_DUAL_UI.md"),
          Path("docs/GONGTU_FACTORY_SHIFT_INTAKE.md"), Path("scripts/verify_text_v13.py")] +
+        [Path("docs/GONGTU_090_AUDIO_EXECUTION_PLAN.md"), Path("docs/vision-development-closeout/README.md"),
+         Path("scripts/text_v14_eval.py"), Path("scripts/text_v14_train.py"), Path("scripts/verify_text_v14.py")] +
+        [Path("docs/text-qa-v14") / name for name in (
+            "README.md", "RESULTS.md", "manifest.json", "metrics.json", "review-index.tsv", "text-config.json",
+        )] +
         [Path("docs/text-qa-v13") / name for name in (
             "README.md", "manifest.json", "review-index.tsv", "text-config.json", "metrics.json",
         )],
@@ -41,13 +51,19 @@ def export(target, license_file):
     for rel in source_paths:
         destination = target / rel
         destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(PROJECT / rel, destination)
+        if rel == Path("delivery/README.md"):
+            manual = (PROJECT / rel).read_text(encoding="utf-8")
+            manual = re.sub(r"(?m)^git clone https://gitee[.]com/[^\s]+$",
+                            'git clone "$CUSTOMER_REPO_URL" Gongtu-Electronics-Manufacturing-AI', manual)
+            destination.write_text(manual, encoding="utf-8")
+        else:
+            shutil.copyfile(PROJECT / rel, destination)
     shutil.copyfile(target / "docs/GONGTU_PUBLIC_QUICKSTART.md", target / "README.md")
     if license_file:
         shutil.copyfile(license_file, target / "LICENSE")
     (target / ".gitignore").write_text(
         ".venv/\n.runtime/\n__pycache__/\n.pytest_cache/\n.DS_Store\n.env*\n"
-        "*.sqlite3*\n*.safetensors\n*.pem\ntrainer-inputs/\nlocked-test/\nscorecards/\n"
+        "*.sqlite3*\n*.safetensors\n*.safetensors.part*\n/adapters/\n/.venvs/\n*.pem\ntrainer-inputs/\nlocked-test/\nscorecards/\n"
         "/data/*\n!/data/electronics-manufacturing/\n/data/electronics-manufacturing/*\n"
         "!/data/electronics-manufacturing/manifests/\n/data/electronics-manufacturing/manifests/*\n"
         "!/data/electronics-manufacturing/manifests/model_revisions.json\n", encoding="utf-8",
