@@ -1,4 +1,4 @@
-import {createPlatform, platformLabels} from "./enterprise.js?v=070";
+import {createPlatform, platformLabels} from "./enterprise.js?v=072";
 
 const $ = (id) => document.getElementById(id);
 const state = {
@@ -89,7 +89,43 @@ function stopRecording(discard = false) {
   if (rec.media.state !== "inactive") rec.media.stop();
 }
 
+const compact = matchMedia("(max-width: 790px)");
+const sidebar = $("workbench-nav"), toggle = $("toggle-nav");
+let collapsed = false;
+function navigation(open = false) {
+  const mobile = compact.matches;
+  const expanded = mobile ? open : !collapsed;
+  sidebar.classList.toggle("collapsed", !mobile && collapsed);
+  toggle.setAttribute("aria-expanded", String(expanded));
+  toggle.title = expanded ? "收起导航" : "展开导航";
+  toggle.setAttribute("aria-label", toggle.title);
+  $("nav-shade").hidden = !mobile || !open;
+  sidebar.inert = mobile && !open;
+  if (mobile) {
+    document.querySelector(".topbar").prepend(toggle);
+    document.querySelector(".top-actions").prepend($("return-chat"));
+  } else {
+    sidebar.prepend(toggle, $("return-chat"));
+  }
+}
+toggle.addEventListener("click", () => {
+  if (!compact.matches) collapsed = !collapsed;
+  navigation($("nav-shade").hidden);
+  toggle.focus();
+});
+$("nav-shade").addEventListener("click", () => { navigation(); toggle.focus(); });
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !$("nav-shade").hidden) {
+    navigation();
+    toggle.focus();
+  }
+});
+compact.addEventListener("change", () => navigation());
+$("workbench-help").addEventListener("click", () => $("guide-dialog").showModal());
+navigation();
+
 function page(name, params = {}, fromHistory = false) {
+  if (!$("nav-shade").hidden) navigation();
   const isAssistant = name === "assistant";
   const isInspection = name === "inspection";
   if (!isAssistant) stopRecording(true);
@@ -101,7 +137,7 @@ function page(name, params = {}, fromHistory = false) {
   const hash = "#" + name + (search ? "?" + search : "");
   if (location.hash !== hash && !fromHistory) history.pushState(null, "", hash);
   for (const nav of document.querySelectorAll("[data-page]")) {
-    const active = nav.dataset.page === name;
+    const active = nav.dataset.page === (name === "evidence-work" ? "tasks" : name);
     nav.classList.toggle("active", active);
     if (active) nav.setAttribute("aria-current", "page");
     else nav.removeAttribute("aria-current");

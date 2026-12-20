@@ -15,8 +15,10 @@ from unittest.mock import patch
 from contextlib import closing, nullcontext
 import uvicorn
 with tempfile.TemporaryDirectory(prefix="gongtu-chat-") as d, closing(socket.socket()) as sock:
-    os.environ.update(GONGTU_RUNTIME_DIR=d,GONGTU_REQUIRE_LOGIN="1",GONGTU_WORKER="0")
+    os.environ.update(GONGTU_RUNTIME_DIR=d,GONGTU_REQUIRE_LOGIN="1",GONGTU_WORKER="0",
+                      GONGTU_BAILIAN_WORKSPACE="llm-fixture", GONGTU_BAILIAN_ENV_FILE="",DASHSCOPE_API_KEY="mock")
     from gongtu.app import create_app
+    from gongtu.bailian import Bailian
     from gongtu.enterprise.security import Access
     from gongtu.enterprise.sources import Sources
     from gongtu.store import Store
@@ -40,7 +42,11 @@ with tempfile.TemporaryDirectory(prefix="gongtu-chat-") as d, closing(socket.soc
         audio.setparams((1,2,16000,0,"NONE","NONE"))
         audio.writeframes(bytes(1600))
     use_system_voice = os.environ.get("GONGTU_TEST_MAC_TTS") == "1"
-    with (nullcontext() if use_system_voice else patch("gongtu.enterprise.speech.speak",return_value=wav.getvalue())):
+    def reference(self,body,image=None):
+        return dict(answer="图片参考" if image else "仅供对照",model=body.model,finish_reason="stop",answer_source="bailian")
+    with (nullcontext() if use_system_voice else patch("gongtu.enterprise.speech.speak",return_value=wav.getvalue()),
+          patch.object(Bailian,"reference",reference),
+          patch.object(Bailian,"transcribe",return_value=dict(transcript="云端模拟转写",model="paraformer-realtime-v2"))):
         uvicorn.Server(uvicorn.Config(app,log_level="warning")).run(sockets=[sock])
 `;
 
@@ -92,8 +98,21 @@ async function test() {
     await $('.markdown').waitFor();
     assert.ok((await $('.markdown').textContent()).includes('<b>'));
     assert.equal(await $('.markdown b').count(),0);
+    const outgoing = [];
+    p.on('request',r=>{if (r.url().includes('/api/assistant/reference')) outgoing.push(r);});
+    await $('.compare').click();
+    await $('[data-model="glm-5.4"]').click();
+    await $('#panel').getByText('取消').click();
+    assert.equal(outgoing.length,0);
+    await $('.compare').click();
+    await $('[data-model="glm-5.4"]').click();
+    await $('.cloud-submit').click();
+    await $('.markdown').getByText('仅供对照').waitFor();
+    assert.deepEqual(outgoing[0].postDataJSON(),{model:'glm-5.4',question:'焊盘有划痕怎么办？',confirmed:true});
     await $('#text').fill('下一步呢？');
+    const local = p.waitForRequest(r=>r.url().endsWith('/api/assistant/ask'));
     await $('#chat-send').click();
+    assert.ok(!(await local).postDataBuffer().toString().includes('仅供对照'));
     await $('.markdown').getByText('已收到上一轮问题').waitFor();
     await $('#new').click();
     await $('#search').click();
@@ -110,6 +129,15 @@ async function test() {
     await $('#platform-title').getByText('制造运营驾驶舱').waitFor();
     await $('[data-page=tasks]').click();
     await $('#platform-title').getByText('Agent 任务中心').waitFor();
+    await $('.task-empty img').waitFor();
+    await $('#toggle-nav').click();
+    assert.equal(await $('#toggle-nav').getAttribute('aria-expanded'),'false');
+    await $('#toggle-nav').click();
+    await $('.task-filters select').first().selectOption('diagnostic');
+    await $('.task-empty').getByRole('button',{name:'清除筛选条件'}).click();
+    await $('.task-empty').getByRole('button',{name:'新建诊断'}).click();
+    await $('#enterprise-dialog-title').getByText('新建证据诊断').waitFor();
+    await $('#enterprise-dialog .close-dialog').click();
     if (process.env.SCREENSHOTS) await p.screenshot({path:path.join(process.env.SCREENSHOTS,'tasks.png')});
     await $('#return-chat').click();
     await $('#switch').waitFor();
@@ -136,6 +164,25 @@ async function test() {
       assert.ok(duration>0.1);
       console.log('System TTS decoded in Chrome (s)',duration);
     }
+    const wav = await (await play).body();
+    await $('#new').click();
+    await $('#model-picker').click();
+    await $('[data-kind=vision]').click();
+    await $('#images').setInputFiles(file);
+    await $('#text').fill('演练图片');
+    await $('#chat-send').click();
+    await $('.cloud-submit').click();
+    await $('.markdown').getByText('图片参考').waitFor();
+    assert.equal(await $('#cloud-hint').isVisible(),false);
+    await $('#new').click();
+    await $('#model-picker').click();
+    await $('[data-kind=speech]').click();
+    await $('#sound').setInputFiles({name:'speech.wav',mimeType:'audio/wav',buffer:wav});
+    await $('.cloud-submit').click();
+    await p.waitForFunction(()=>document.querySelector('#chat-home').shadowRoot.getElementById('text').value==='云端模拟转写');
+    assert.equal(outgoing.length,3);
+    assert.ok(outgoing[1].url().endsWith('reference-image') && outgoing[2].url().endsWith('reference-audio'));
+    assert.equal(await $('.turn').count(),0);
     await $('#switch').click();
     await $('#platform-title').getByText('Agent 任务中心').waitFor();
     await $('#staff-session').click();
@@ -166,7 +213,7 @@ async function test() {
     await $('#return-chat').click();
     await $('#welcome').waitFor();
     assert.deepEqual(errors,[]);
-    console.log('PASS: home, auth, history, follow-up, escaped text, images, drafts, recording cancellation in both views, voice confirmation, TTS playback, workspace routes, sign-out, 4 widths');
+    console.log('PASS: home, auth, history, follow-up, escaped text, images, drafts, recording cancellation in both views, voice confirmation, TTS playback, cloud confirmation, comparison, image, audio, task filters, workspace routes, sign-out, 4 widths');
   } finally {
     if (browser) await browser.close();
     if (child.exitCode === null) {const done=once(child,'exit');child.kill('SIGTERM');await done;}

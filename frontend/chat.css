@@ -291,7 +291,8 @@ textarea:focus,input:focus{outline:none}
   .modal {padding:24px 18px}
 }
 @media(max-width:370px) {
-  .composer-tools .image-button>.anticon,.composer-tools .model-pill {display:none}
+  .composer-tools .image-button>.anticon {display:none}
+  .composer-tools .model-pill {max-width:60px}
 }
 @media(max-height:540px) {
   .topbar {height:42px}
@@ -299,4 +300,31 @@ textarea:focus,input:focus{outline:none}
   .composer {padding:7px 12px}
   .composer-footer,.page-footer,.welcome-symbol,.scope-note {display:none}
   .composer textarea {height:40px;min-height:32px}
+}
+
+/* The project model remains the default. Cloud use lasts one request. */
+#model-picker {max-width:132px}
+#model-picker.cloud-picked {color:#004eaf;background:#edf4ff;border-color:#aacbfe}
+#cloud-hint {display:flex;justify-content:space-between;gap:6px;align-items:center;flex-wrap:wrap;color:#1759b8;font-size:12px}
+#use-project,.compare,.model-note a {color:#1455b6;font-size:12px}
+#panel:has(.model-option) {width:min(470px,95vw);padding-block:21px;line-height:1.45}
+#panel .model-option {display:grid;grid-template-columns:1fr auto;width:100%;align-items:center;gap:3px 12px;padding:9px 12px;border-radius:10px;text-align:left;color:#243856;background:#fff}
+.model-option strong {font-size:14px;font-weight:600}
+.model-option small {grid-column:1;font-size:11px}
+.model-option::after {content:"›";grid-column:2;grid-row:1/3;color:#77859b;font-size:20px}
+#panel .model-option:hover:not(:disabled),#panel .model-option[aria-pressed=true] {background:#eef4ff;color:#1456b9}
+#panel .model-option[aria-pressed=true]::after {content:"✓";color:#1456b9;font-size:16px}
+#panel .model-option:disabled {opacity:.65;cursor:not-allowed}
+.provider-title {font-size:12px;font-weight:600;margin:12px 0 5px;padding:12px 0 0;border-top:1px solid #e2e7ee}
+.model-note {margin:12px 0 5px;line-height:1.75}
+.model-note a {white-space:nowrap}
+.cloud-preview {margin:15px 0;padding:12px 14px;border-radius:9px;background:#f4f7fb;color:#243856;overflow-wrap:anywhere;white-space:pre-wrap;max-height:40dvh;overflow:auto}
+#panel:has(.cloud-preview) {width:min(465px,95vw)}
+#panel .cloud-preview img {max-height:22dvh;margin-top:10px}
+.cloud-submit {background:#0053c6;border-radius:8px;color:white;padding:9px 14px;font-weight:600;margin-right:16px}
+.answer-body>.result+.result {margin-top:18px;padding-top:14px;border-top:1px solid #dde6f5}
+@media(max-width:620px) {
+  #model-picker {max-width:70px}
+  .composer-tools {flex-wrap:wrap}
+  .send-group {margin-left:auto}
 }

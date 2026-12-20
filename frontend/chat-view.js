@@ -30,7 +30,7 @@ export const examples = [
 ];
 
 export const shell = `
-<link rel="stylesheet" href="/assets/chat.css?v=1">
+<link rel="stylesheet" href="/assets/chat.css?v=2">
 <div class="app-shell">
   <button id="scrim" aria-label="收起侧栏" class="sidebar-scrim"></button>
   <aside class="sidebar" id="side">
@@ -76,6 +76,7 @@ export const shell = `
       <div id="error" class="error-banner" role="alert" hidden><span></span><button id="dismiss" aria-label="关闭提示">${icon('close')}</button></div>
       <div class="composer">
         <div id="picks" class="attachments" hidden></div>
+        <div id="cloud-hint" hidden><span id="cloud-label"></span><button id="use-project" type="button" class="text-button">切回项目模型</button></div>
         <div id="speech" role="status" hidden></div>
         <textarea id="text" aria-label="输入工艺问题" placeholder="描述你的工艺问题，或上传图片一起分析…" maxlength="2000"></textarea>
         <div class="composer-tools">
@@ -86,7 +87,7 @@ export const shell = `
             <span class="upload-hint">最多 3 张图 · 语音 60 秒</span>
           </div>
           <div class="send-group">
-            <button class="model-pill models"><span class="status-dot"></span><span id="model">检查连接</span>⌃</button>
+            <button class="model-pill models" id="model-picker" aria-haspopup="dialog"><span class="status-dot"></span><span id="model">检查连接</span>⌃</button>
             <span class="enter-hint">Enter 发送</span>
             <button id="chat-send" class="send-button" disabled aria-label="发送消息">${icon('arrow')}</button>
           </div>

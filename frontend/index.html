@@ -5,43 +5,49 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>工途智答 · 电子制造工作台</title>
   <link rel="icon" href="/assets/chat-icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/assets/styles.css?v=040">
-  <link rel="preload" href="/assets/chat.css?v=1" as="style">
-  <script src="/assets/workbench.js?v=071-chat1" type="module"></script>
-  <script src="/assets/chat.js?v=1" type="module"></script>
+  <link rel="stylesheet" href="/assets/styles.css?v=072">
+  <link rel="preload" href="/assets/chat.css?v=2" as="style">
+  <script src="/assets/workbench.js?v=072" type="module"></script>
+  <script src="/assets/chat.js?v=2" type="module"></script>
 </head>
 <body>
   <div id="chat-home" hidden></div>
   <div class="shell">
-    <aside class="sidebar">
-      <div class="brand">
-        <span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>
-        <div><strong>工途智答</strong><small>电子制造工作台</small></div>
-      </div>
-      <nav aria-label="工作台">
-        <button class="nav-link" data-page="dashboard">制造运营驾驶舱</button>
-        <button class="nav-link active" data-page="assistant" aria-current="page">AI 智能助手</button>
-        <button class="nav-link" data-page="process">制造工艺中心</button>
-        <button class="nav-link" data-page="inspection">质量检测中心</button>
-        <button class="nav-link" data-page="equipment">设备运维中心</button>
-        <button class="nav-link" data-page="alarms">智能预警中心</button>
-        <button class="nav-link" data-page="knowledge">企业知识中心</button>
-        <button class="nav-link" data-page="tasks">Agent 任务中心</button>
-        <button class="nav-link" data-page="integrations">企业系统集成</button>
-        <button class="nav-link" data-page="audit">权限和审计管理</button>
+    <aside class="sidebar" id="workbench-nav">
+      <button id="toggle-nav" class="nav-link" aria-label="收起导航" aria-controls="workbench-links" aria-expanded="true">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"/></svg>
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
+        <span>收起</span>
+      </button>
+      <a class="nav-link" href="#chat" id="return-chat" title="返回对话" aria-label="返回对话">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5 3 12l7 7M3 12h12a6 6 0 0 1 6 6v1"/></svg><span>返回对话</span>
+      </a>
+      <nav id="workbench-links" aria-label="工作台">
+        <button class="nav-link" data-page="dashboard" title="制造运营驾驶舱" aria-label="制造运营驾驶舱"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h7v7H3zM14 4h7v4h-7zM3 15h7v5H3zM14 12h7v8h-7z"/></svg><span>制造运营驾驶舱</span></button>
+        <button class="nav-link" data-page="assistant" title="AI 智能助手" aria-label="AI 智能助手"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h10M21 12v5a2 2 0 0 1-2 2H9l-6 3V7a2 2 0 0 1 2-2M18 2l1.3 3.7L23 7l-3.7 1.4L18 12l-1.4-3.6L13 7l3.6-1.3Z M7 11h4m-4 4h9"/></svg><span>AI 智能助手</span></button>
+        <button class="nav-link" data-page="process" title="制造工艺中心" aria-label="制造工艺中心"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V5h4l1 9 6-5v5l7-5v12ZM7 17h1m4 0h1m4 0h1"/></svg><span>制造工艺中心</span></button>
+        <button class="nav-link" data-page="inspection" title="质量检测中心" aria-label="质量检测中心"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3M8 3h8v4H8ZM8 14l3 3 5-6"/></svg><span>质量检测中心</span></button>
+        <button class="nav-link" data-page="equipment" title="设备运维中心" aria-label="设备运维中心"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4a6 6 0 0 0-6.8 7.7L3 17a2.6 2.6 0 0 0 4 4l5.3-5.3A6.5 6.5 0 0 0 20 8l-4 4-4-4 4-4Z"/></svg><span>设备运维中心</span></button>
+        <button class="nav-link" data-page="alarms" title="智能预警中心" aria-label="智能预警中心"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3zM10 21h4M12 2v1"/></svg><span>智能预警中心</span></button>
+        <button class="nav-link" data-page="knowledge" title="企业知识中心" aria-label="企业知识中心"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5v15h-5a5 5 0 0 0-4 2 5 5 0 0 0-4-2H3ZM12 8v13"/></svg><span>企业知识中心</span></button>
+        <button class="nav-link" data-page="tasks" title="Agent 任务中心" aria-label="Agent 任务中心"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M2 9a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2ZM2 12a26 26 0 0 0 20 0m-10 0v3"/></svg><span>Agent 任务中心</span></button>
+        <button class="nav-link" data-page="integrations" title="企业系统集成" aria-label="企业系统集成"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 8L6 5m9 3 3-3M3 3h4v4H3zm14 0h4v4h-4zM3 17h4v4H3zm14 0h4v4h-4zM9 9h6v6H9zM7 17l2-2m6 0 2 2"/></svg><span>企业系统集成</span></button>
+        <button class="nav-link" data-page="audit" title="权限和审计管理" aria-label="权限和审计管理"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3.5 5v6q0 7 8.5 11 8.5-4 8.5-11V5ZM8 12l3 3 5-6"/></svg><span>权限和审计管理</span></button>
       </nav>
-      <div class="sidebar-footer">
-        <span class="dot"></span><div>本地开发环境<small>PCBA / EMS</small></div>
-      </div>
+      <div class="sidebar-footer"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H3ZM12 17v4m-5 0h10"/></svg><span>本地开发环境</span></div>
     </aside>
+    <button id="nav-shade" aria-label="关闭导航" hidden></button>
     <main>
       <header class="topbar">
-        <div class="breadcrumb"><span>工作台</span><b>›</b><strong id="route-label">工艺问答</strong></div>
+        <a class="brand" href="#dashboard" aria-label="工途智答 · 制造运营驾驶舱">
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z"/></svg>工途智答
+        </a>
         <div class="top-actions">
-          <a class="button secondary" href="#chat" id="return-chat">← 返回对话</a>
+          <button id="workbench-help" title="帮助" aria-label="工作台帮助"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM9 9a3 3 0 1 1 5 2.3c-1.2.9-2 1.1-2 2.7m0 3v.1"/></svg><span>帮助</span></button>
           <div id="top-status" class="status-chip" role="status"><i></i><span>检查模型环境</span></div>
-          <button id="staff-session" class="button secondary" type="button">登录</button>
+          <button id="staff-session" type="button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21v-2q0-5 8-5t8 5v2z"/></svg><span id="staff-label">登录</span></button>
         </div>
+        <span id="route-label" class="visually-hidden"></span>
       </header>
 
       <section id="assistant-page" class="page">
@@ -201,7 +207,11 @@
         </div>
       </section>
       <section id="platform-page" class="page" hidden>
-        <div class="page-opening"><h1 id="platform-title"></h1><div id="platform-actions" class="ledger-actions"></div></div>
+        <div class="page-opening">
+          <h1 id="platform-title"></h1>
+          <div id="platform-tabs"></div>
+          <div id="platform-actions" class="ledger-actions"></div>
+        </div>
         <p class="platform-message muted" id="platform-status" role="status" hidden></p>
         <div id="platform-content" class="platform-content"></div>
       </section>
@@ -334,6 +344,12 @@
       <label class="review-note">复判依据<textarea name="note" required maxlength="1000" rows="3"></textarea></label>
       <div class="dialog-footer"><span class="form-message" role="status"></span><button class="button primary" type="submit">追加 AXI 复判</button></div>
     </form>
+  </dialog>
+  <dialog id="guide-dialog" aria-labelledby="guide-title">
+    <div class="dialog-title"><h2 id="guide-title">工作台帮助</h2><button type="button" class="text-button close-dialog">关闭</button></div>
+    <p>点击「返回对话」继续提问。同一标签页会保留对话和草稿，刷新或切换账号后清除。</p>
+    <p>从制造运营驾驶舱查看工单，进入质量检测中心追溯检测记录，在 Agent 任务中心查看诊断和视觉批次的处理结果。</p>
+    <p>可见任务和可用操作由登录账号的权限决定。DEMO 数据仅用于演示。</p>
   </dialog>
   <dialog id="enterprise-dialog">
     <form id="enterprise-form">

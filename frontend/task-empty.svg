@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 280" fill="none">
+  <defs>
+    <linearGradient id="sun" x2=".55" y2="1"><stop stop-color="#ffe7ca"/><stop offset="1" stop-color="#ffd199"/></linearGradient>
+    <linearGradient id="coat" x1=".2" x2="1" y2=".5"><stop stop-color="#77cfc7"/><stop offset="1" stop-color="#329f9b"/></linearGradient>
+    <linearGradient id="lid" x2=".85" y2="1"><stop stop-color="#7482a1"/><stop offset="1" stop-color="#465370"/></linearGradient>
+    <linearGradient id="skin"><stop stop-color="#c96840"/><stop offset="1" stop-color="#f29b64"/></linearGradient>
+    <pattern id="holes" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#fff3df"/></pattern>
+  </defs>
+  <path d="M33 278a178 178 0 0 1 177-190c89-111 228-61 241 61a139 139 0 0 1 64 129Z" fill="url(#sun)"/>
+  <path d="M9 278c-7-65 18-106 81-118s79 53 148 43c65-8 139-79 209-61 55 14 78 58 84 136Z" fill="#f5b55f"/>
+  <path d="M329 64h79v62h-79zM64 190h79v62H64z" fill="url(#holes)" opacity=".85"/>
+  <path d="M433 201v-63l-30-29m30 24 22-43m-21 76 24-16" stroke="#308281" stroke-width="3"/>
+  <path d="M421 128q-49-7-45-50 45 5 45 50" fill="#59b9a5"/>
+  <path d="M436 127q-22-37 29-82 24 44-29 82" fill="#329789"/>
+  <path d="M442 162q6-47 61-45-10 45-61 45" fill="#60b69e"/>
+  <path d="M413 172q-48 3-57-32 44-5 57 32" fill="#388e83"/>
+  <path d="M405 177h58l-7 46h-44Z" fill="#fff7eb"/><path d="M405 177h23l6 46h-22Z" fill="#f5debd"/>
+  <path d="M136 63c-16-48 45-60 56-27 42-13 73 17 59 51l-42 65-104 19C79 80 151 98 136 63Z" fill="#202c43"/>
+  <path d="M140 63q9-27 43-30" stroke="#f5ae50" stroke-width="6"/>
+  <path d="M165 109c-39 30-98 28-76 78l94-28Z" fill="#202c43"/>
+  <path d="M182 85l28 20-11 44-37-12 19-41Z" fill="#bc5a3d"/>
+  <path d="M190 90c27-2 33-30 50-26 4 8 0 20 9 31l8 9-11 3c-3 15-6 26-19 24-22-3-43-25-43-38Z" fill="url(#skin)"/>
+  <path d="M226 83q8-6 13-1" stroke="#392936" stroke-width="3" stroke-linecap="round"/>
+  <ellipse cx="234" cy="91" rx="2" ry="3.6" fill="#382937"/>
+  <path d="M234 113q5 5 10 0" stroke="#8c3629" stroke-width="2" stroke-linecap="round"/>
+  <path d="M211 89l14-1m-1-1q-1 14 8 15t10-15Z" stroke="#29344c" stroke-width="2"/>
+  <path d="M210 88c-7-20-23-5-13 9q4 6 12 5" fill="#e88e5a"/>
+  <ellipse cx="204" cy="106" rx="6" ry="9" stroke="#ffcf6f" stroke-width="2"/>
+  <path d="M147 121q33 1 57 26l19 77-22 54H65q-12-64 33-126 17-24 49-31Z" fill="url(#coat)"/>
+  <path d="M167 115l40 31-23 15-36-36ZM166 184l17-22 21 46-15 39Z" fill="#297e83"/>
+  <path d="M65 269q49-24 140-16l-6 25H65Z" fill="#36435e"/>
+  <path d="M278 173l-12 37-65-49 2 51q49 28 73 20c16-12 18-47 18-47Z" fill="#a95438"/>
+  <path d="M189 155q12-11 23 1l42 31-30 40-39-26Z" fill="#308989"/>
+  <g transform="rotate(-14 311 138)">
+    <rect x="267" y="98" width="94" height="75" rx="6" fill="#115760"/>
+    <rect x="264" y="95" width="94" height="75" rx="6" fill="#167d7b"/>
+    <path d="M268 114h19l13 13h30l15-15h10m-81 37h15l11-10h31l9 10h15m-42-42v53m-24-61v10l18 17m17-3v-10l10-11m-9 37 1 14 11 10" stroke="#88ceb8" stroke-width="2"/>
+    <g fill="#ffe3a1"><circle cx="273" cy="104" r="3"/><circle cx="349" cy="104" r="3"/><circle cx="349" cy="161" r="3"/><circle cx="273" cy="161" r="3"/><path d="M293 159h5v11h-5zm8 0h5v11h-5zm8 0h5v11h-5zm8 0h5v11h-5z"/></g>
+    <path d="M296 124h34m-34 6h34m-34 6h34m-23-22v30m6-30v30m6-30v30" stroke="#fff4db" stroke-width="3"/>
+    <rect x="300" y="118" width="26" height="23" rx="3" fill="#24354b"/>
+    <rect x="305" y="122" width="16" height="14" rx="2" fill="#415270"/>
+  </g>
+  <path d="M263 185q8-11 5-25l-2-15q0-7 6-5l7 18 31 4q5 5-3 8l-14 2q-1 14-19 24l-18 15-10-15Z" fill="url(#skin)"/>
+  <path d="M142 138q30-12 45 23l28 51 40-34 24 23q-32 49-62 53-21 3-39-20l-45-55q-14-31 9-41" fill="url(#coat)"/>
+  <path d="M133 179l43 55q25 35 50 17" stroke="#308c90" stroke-width="2.5"/>
+  <path d="M250 180l24 26" stroke="#f0ffff" stroke-width="6"/>
+  <path d="M197 227h290v13H197zM226 240h17l-7 38h-12zm226 0h16l5 38h-12Z" fill="white"/>
+  <path d="M270 220h113v7H266q-7 0-7-7Z" fill="#31415f"/>
+  <path d="M299 226l33-75q1-3 5-3h84q7 0 5 6l-27 72Z" fill="url(#lid)"/>
+  <path d="M300 225l32-74q1-3 5-3" stroke="#374665" stroke-width="4"/>
+  <path d="M360 183l8-6 5 6-7 7Z" fill="#eaf2ff"/>
+  <path d="M290 76l-5-14m23 14 6-17m12 24 11-8" stroke="#d68326" stroke-linecap="round" stroke-width="4"/>
+</svg>

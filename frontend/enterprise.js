@@ -1,5 +1,5 @@
 import {knowledgeCenter} from "./knowledge-center.js?v=070";
-import {decisionCenter} from "./decision.js?v=070";
+import {decisionCenter} from "./decision.js?v=072";
 
 export const platformLabels = {
   dashboard: "制造运营驾驶舱",
@@ -139,7 +139,7 @@ export function createPlatform({request, create, navigate, onAuth}) {
   });
   async function session() {
     actor = (await get("/session")).actor;
-    $("staff-session").textContent = actor ? actor.display_name + " · " + roles[actor.role] : "登录";
+    $("staff-label").textContent = actor ? actor.display_name + " · " + roles[actor.role] : "登录";
     onAuth(Boolean(actor));
   }
   function login() {
@@ -363,7 +363,7 @@ export function createPlatform({request, create, navigate, onAuth}) {
     canvas.setAttribute("role", "img");
     canvas.setAttribute("aria-label", "时间序列曲线，最小 " + min + " 最大 " + max + " " + result.point.unit);
     const ctx = canvas.getContext("2d");
-    ctx.strokeStyle = "#176856";
+    ctx.strokeStyle = "#0053c6";
     ctx.lineWidth = 2;
     ctx.beginPath();
     good.forEach((value, index) => {
@@ -481,10 +481,93 @@ export function createPlatform({request, create, navigate, onAuth}) {
       note("规则 " + item.rule_id + " v" + item.version + " 已保存。");
     }), "button primary"));
   }
-  async function tasks(root, toolbar, params) {
+  // The server already scopes this list to the signed-in account (latest 100).
+  function taskList(root, tabs, batches, left, right, params, createTask) {
+    const kinds = {diagnostic:"诊断任务", axi:"视觉批次", knowledge_document:"知识文档", knowledge_image:"知识图片"};
+    const scopes = [action("全部任务", () => choose(false)), action("含失败项", () => choose(true))];
+    tabs.append(...scopes);
+    const filters = create("div", undefined, "task-filters");
+    const search = create("input");
+    search.type = "search";
+    search.placeholder = "搜索任务名称";
+    search.setAttribute("aria-label", search.placeholder);
+    function filter(title, values) {
+      const select = create("select");
+      select.setAttribute("aria-label", title);
+      select.add(new Option(title, ""));
+      for (const [value,label] of Object.entries(values)) select.add(new Option(label,value));
+      select.onchange = render;
+      return select;
+    }
+    const category = filter("任务类型",kinds);
+    const progress = filter("执行进度",{active:"未完成",finished:"已结束"});
+    const reset = action("清除筛选", clear, "text-button");
+    const count = create("span");
+    count.setAttribute("role","status");
+    const field = create("label", undefined, "task-search");
+    field.append(search);
+    filters.append(category, progress, field, reset, count);
+    const results = create("div");
+    root.append(filters, results);
+    let failures = false;
+    function clear() {
+      search.value = category.value = progress.value = "";
+      choose(false);
+    }
+    function choose(value) {
+      failures = value;
+      scopes.forEach((button,i)=>button.setAttribute("aria-pressed",String(Boolean(i) === failures)));
+      render();
+    }
+    function render() {
+      const word = search.value.trim().toLowerCase();
+      const filtered = failures || category.value || progress.value || word;
+      reset.hidden = !filtered;
+      const matches = batches.filter(item => {
+        const done = item.succeeded + item.failed >= item.total;
+        return (!failures || item.failed > 0) && (!category.value || item.kind === category.value)
+          && (!progress.value || progress.value === (done ? "finished" : "active"))
+          && item.title.toLowerCase().includes(word);
+      });
+      count.textContent = matches.length + " 个结果" + (batches.length === 100 ? "（最近 100 项）" : "");
+      results.replaceChildren();
+      left.replaceChildren(create("h2","任务和视觉批次"));
+      if (!matches.length && !params.diagnostic_run_id) {
+        const empty = create("section",undefined,"task-empty");
+        const title = filtered ? "没有符合条件的任务" : "暂时没有任务";
+        const image = create("img");
+        image.src = "/assets/task-empty.svg";
+        image.alt = "";
+        empty.append(image,create("h2",title),create("p",filtered ? "试试其他关键词，或清除筛选条件。" :
+          createTask ? "新建诊断或提交视觉批次后，在这里跟踪进度、查看结果。" : "可查看的诊断任务和视觉批次会显示在这里。"));
+        empty.append(filtered ? action("清除筛选条件",clear,"button primary") :
+          createTask ? action("新建诊断",createTask,"button primary") :
+          action("前往驾驶舱",()=>navigate("dashboard"),"button primary"));
+        results.append(empty);
+        return;
+      }
+      if (!matches.length) left.append(create("p","没有符合条件的任务","muted"));
+      for (const item of matches) {
+        const info = [kinds[item.kind] || item.kind, item.succeeded + " / " + item.total + " 完成",
+          item.failed + " 失败", localTime(item.created_at)].join(" · ");
+        entry(left, item.title, info, action("查看 " + item.title,
+          () => navigate("tasks", {diagnostic_run_id: item.id}), "text-button"));
+        const row = left.lastElementChild;
+        row.classList.toggle("active-task",item.id === params.diagnostic_run_id);
+        const view = row.querySelector("button");
+        view.setAttribute("aria-label", view.textContent);
+        view.classList.add("view-task");
+      }
+      if (params.diagnostic_run_id) columns(results,left,right);
+      else results.append(left);
+    }
+    search.oninput = render;
+    choose(false);
+  }
+  async function tasks(root, toolbar, params, tabs) {
     const data = await get("/tasks");
+    if (!root.isConnected) return;
     const left = card("任务和视觉批次"), right = card("处理结果");
-    columns(root, left, right);
     async function show(id) {
       const url = "/tasks/" + id;
       const batch = await get(url);
@@ -577,8 +660,6 @@ export function createPlatform({request, create, navigate, onAuth}) {
         right.append(action("重试失败项", async () => { await post(url + "/retry", {}); await show(id); }));
       }
     }
-    for (const item of data.batches) entry(left, item.title, item.succeeded + " / " + item.total + " 完成 · " + item.failed + " 失败",
-      action("查看 " + item.title, () => navigate("tasks", {diagnostic_run_id: item.id}), "text-button"));
     if (canWrite()) toolbar.append(action("DEMO 业务诊断", () => {
       const key = crypto.randomUUID();
       openForm("DEMO · 质量与设备诊断", [["scenario", "业务场景", {
@@ -589,8 +670,8 @@ export function createPlatform({request, create, navigate, onAuth}) {
       ...demoWindow, ["use_model", "调用基座生成待人审建议", "checkbox"]],
       (values) => post("/diagnostic-scenarios", {...values, request_key: key, use_model: values.use_model === "on"}),
       "提交诊断", (batch) => navigate("tasks", {diagnostic_run_id: batch.id}));
-    }, "button primary"));
-    if (canWrite()) toolbar.append(action("新建诊断", () => {
+    }));
+    const createTask = () => {
       const key = crypto.randomUUID();
       openForm("新建证据诊断", [
         ["route", "任务类型", diagnosticRoutes], ["question", "问题", "textarea"],
@@ -599,7 +680,10 @@ export function createPlatform({request, create, navigate, onAuth}) {
         ["use_model", "调用本机基座生成待验证建议", "checkbox"]
       ], (input) => post("/diagnostics", {...input, request_key: key, use_model: input.use_model === "on"}),
       "加入队列", (batch) => navigate("tasks", {diagnostic_run_id: batch.id}));
-    }, "button primary"));
+    };
+    if (canWrite()) toolbar.append(action("新建诊断", createTask, "button primary"));
+    else toolbar.querySelector("button").className = "button primary";
+    taskList(root, tabs, data.batches, left, right, params, canWrite() ? createTask : null);
     if (params.diagnostic_run_id) await show(params.diagnostic_run_id);
   }
 
@@ -1005,12 +1089,19 @@ export function createPlatform({request, create, navigate, onAuth}) {
     const key = ++generation;
     if (!current) return;
     $("platform-title").textContent = platformLabels[page];
+    const tabs = $("platform-tabs");
+    tabs.replaceChildren();
     content.replaceChildren();
     const toolbar = create("div", undefined, "ledger-actions");
     actions.replaceChildren(toolbar);
     note("");
     if (!actor) {
-      const panel = card("登录后访问");
+      const panel = create("section", undefined, "task-empty");
+      const illustration = create("img");
+      illustration.src = "/assets/task-empty.svg";
+      illustration.alt = "";
+      panel.append(illustration, create("h2","登录后访问" + platformLabels[page]),
+        create("p","使用工作台账号登录，查看权限范围内的业务数据。"));
       panel.append(action("登录工作台", login, "button primary"));
       content.append(panel);
       return;
@@ -1018,7 +1109,7 @@ export function createPlatform({request, create, navigate, onAuth}) {
     toolbar.append(action("刷新", () => open(page, params)));
     const root = create("div", undefined, "platform-content");
     content.append(root);
-    try { await handlers[page](root, toolbar, params); }
+    try { await handlers[page](root, toolbar, params, tabs); }
     catch (error) { if (key === generation) note(error.message, true); }
   }
   function selectFrame(row) {

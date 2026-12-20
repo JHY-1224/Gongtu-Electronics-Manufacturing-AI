@@ -16,6 +16,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import __version__
 from .assistant import Assistant
+from .bailian import attach_bailian
 from .axi import (
     AXIImageIdentity, AXIImport, AXILocation, AXIReview, GROUNDING_PROMPT, GROUNDING_SYSTEM,
     InvalidBox, model_locations,
@@ -158,6 +159,8 @@ def create_app(runtime=None, store=None, *, sources=None):
     @app.get("/", include_in_schema=False)
     def index():
         return FileResponse(ASSETS / "index.html")
+
+    attach_bailian(app, access)
 
     @app.get("/api/status")
     def status():

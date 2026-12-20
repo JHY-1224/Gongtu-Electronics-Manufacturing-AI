@@ -71,7 +71,7 @@ export function decisionCenter(ui) {
       ctx.stroke();
     }
     ctx.setLineDash([]);
-    ctx.strokeStyle = "#176856";
+    ctx.strokeStyle = "#0053c6";
     ctx.lineWidth = 2;
     ctx.beginPath();
     series.forEach((value, i) => {
@@ -80,7 +80,7 @@ export function decisionCenter(ui) {
       else ctx.moveTo(x(i), y(value));
     });
     ctx.stroke();
-    ctx.fillStyle = "#176856";
+    ctx.fillStyle = "#0053c6";
     series.forEach((value, i) => {
       if (Number.isFinite(value)) ctx.fillRect(x(i) - 1, y(value) - 1, 3, 3);
     });
