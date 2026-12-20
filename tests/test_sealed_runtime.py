@@ -101,6 +101,30 @@ class SealedTests(unittest.TestCase):
                 self.assertEqual(self.client.post("/api/platform/tts", json={"text":"播报"}).status_code,502)
                 system.assert_not_called()
 
+    def test_incomplete_visual_observation_retries_only_in_private_service(self):
+        endpoint = "/api/assistant/ask"
+        files = {"image": ("source.png", make_image("AOI", "A"))}
+        question = "请帮我核对现场工位标识"
+        first = RuntimeFailure(422, "incomplete")
+        reply = {"elapsed_ms": 10, "answer": "相对位置有待复核"}
+        with patch.object(Bailian, "reference") as cloud, patch.object(SealedRuntime, "_request") as ask:
+            ask.side_effect = [first, reply, reply]
+            result = self.client.post(endpoint, files=files, data={"question": question}).json()
+            self.assertIn("补充观察", result["answer"])
+            self.assertEqual(result["model_stages"][0]["retry"], "independent_view")
+            self.assertEqual([call.args[0] for call in ask.call_args_list], ["vision", "vision", "text"])
+            jobs = [call.args[1] for call in ask.call_args_list]
+            self.assertEqual(jobs[0]["image"], jobs[1]["image"])
+            self.assertNotIn(question, jobs[1]["prompt"])
+            self.assertIn(question, jobs[2]["prompt"])
+            for failure, count in [(RuntimeFailure(503, "offline"), 1), (first, 2)]:
+                ask.reset_mock()
+                ask.side_effect = failure
+                self.assertEqual(self.client.post(endpoint, files=files, data={"question": question}).status_code,
+                                 failure.status)
+                self.assertEqual(ask.call_count, count)
+            cloud.assert_not_called()
+
     def test_bare_board_boxes(self):
         self.assertEqual(validated_box("[10, 5, 100, 30]"),[10,5,100,30])
         for raw in ["NONE","[0,0,1001,23]", "[0,0,999,999]", "[40,0,10,21]", "[0,1,2,3] 后续文字"]:
