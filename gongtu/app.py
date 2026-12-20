@@ -5,6 +5,7 @@ import json
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
+from time import perf_counter
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, Path as PathParam, Request, UploadFile
@@ -17,6 +18,8 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from . import __version__
 from .assistant import Assistant
 from .bailian import attach_bailian
+from .qa_metrics import metric_answer
+from .voice_calculation import confirmed_calculation
 from .axi import (
     AXIImageIdentity, AXIImport, AXILocation, AXIReview, GROUNDING_PROMPT, GROUNDING_SYSTEM,
     InvalidBox, model_locations,
@@ -41,6 +44,7 @@ from .enterprise.speech import SpeechArchive
 from .media import AUDIO_SUFFIXES, MAX_AUDIO_BYTES, MAX_IMAGE_BYTES, InvalidImage, normalize_image, prepare_image
 from .mock.fixtures import make_image
 from .runtime import ROOT, RUNTIME, LocalRuntime, RuntimeFailure
+from .sealed_runtime import SealedRuntime
 from .spi_csv import MAX_BYTES as MAX_SPI_BYTES
 from .spi_csv import InvalidExport, parse_export
 from .store import Conflict, Store
@@ -60,7 +64,7 @@ def read_upload(upload: UploadFile, limit: int) -> bytes:
 
 
 def create_app(runtime=None, store=None, *, sources=None):
-    runtime = LocalRuntime() if runtime is None else runtime
+    runtime = SealedRuntime() if runtime is None else runtime
     store = Store(RUNTIME / "inspections.sqlite3") if store is None else store
     assistant = Assistant(ROOT / "platform/process-guide.json")
     require_login = os.getenv("GONGTU_REQUIRE_LOGIN") == "1"
@@ -81,7 +85,7 @@ def create_app(runtime=None, store=None, *, sources=None):
     async def lifespan(_app):
         worker = Worker(queue, runtime, {"diagnostic": diagnostics.run, "knowledge_document": documents.run,
                                          "knowledge_image": industrial_images.run})
-        enabled = isinstance(runtime, LocalRuntime) and os.getenv("GONGTU_WORKER", "1") == "1"
+        enabled = isinstance(runtime, (LocalRuntime, SealedRuntime)) and os.getenv("GONGTU_WORKER", "1") == "1"
         if enabled:
             worker.thread.start()
         try:
@@ -105,7 +109,8 @@ def create_app(runtime=None, store=None, *, sources=None):
             size = request.headers.get("content-length", "")
             if not size.isascii() or not size.isdigit():
                 return JSONResponse({"detail": "需要有效的 Content-Length"}, status_code=411)
-            if len(size) > 10 or int(size) > MAX_FORM_BYTES:
+            limit = 2 * MAX_IMAGE_BYTES + 1024**2 if request.url.path == "/api/assistant/ask" else MAX_FORM_BYTES
+            if len(size) > 10 or int(size) > limit:
                 return JSONResponse({"detail": "请求体超过本机上传上限"}, status_code=413)
         path = request.url.path
         legacy = path.startswith(("/api/inspections", "/api/assistant/"))
@@ -175,6 +180,7 @@ def create_app(runtime=None, store=None, *, sources=None):
         request: Request,
         question: Annotated[str, Form(max_length=2000)] = "",
         image: Annotated[UploadFile | None, File()] = None,
+        reference_image: Annotated[UploadFile | None, File()] = None,
         inspection_id: Annotated[str | None, Form(max_length=64)] = None,
         example: Annotated[bool, Form()] = False,
         input_source: Annotated[Literal["typed", "speech"], Form()] = "typed",
@@ -199,12 +205,25 @@ def create_app(runtime=None, store=None, *, sources=None):
             if input_source != "speech" or not question:
                 raise HTTPException(422, "请先确认语音稿再提交")
         frame = normalize_image(raw) if raw else stored_frame
+        reference = None
+        if reference_image:
+            if frame is None or not isinstance(runtime, SealedRuntime):
+                raise HTTPException(422, "正常参照须与一张待检图一起提交到工途微调服务")
+            reference = normalize_image(read_upload(reference_image, MAX_IMAGE_BYTES))
+            if frame == reference:
+                raise HTTPException(422, "参照图和待检图完全相同，请重新核对")
         if speech_record_id:
             speech_archive.confirm(actor, speech_record_id, question)
         question = question or "请归纳可确认的现象、证据缺口和复核动作。"
         published = knowledge.search(question, limit=2, actor=actor) if actor else []
-        def infer(system, prompt, image):
+        def infer(system, prompt, image, *, review_transcript=None):
+            if isinstance(runtime, SealedRuntime):
+                standalone = frame is None and not record and not published and input_source == "typed"
+                return runtime.ask(system, prompt, image, question=question if standalone else None,
+                                   review_transcript=review_transcript, reference=reference if image else None)
             if isinstance(runtime, LocalRuntime):
+                if review_transcript:
+                    return runtime.ask(system, prompt, image, interactive=True, review_transcript=review_transcript)
                 return runtime.ask(system, prompt, image, interactive=True)
             return runtime.ask(system, prompt, image)
 
@@ -215,21 +234,39 @@ def create_app(runtime=None, store=None, *, sources=None):
             observation = infer(visual_system, visual_prompt + "\n只采集可见事实和不确定信息，供下一步组织答复。", frame)
             prompt += "\n\n视觉模型待核观察（以下内容不含授权或操作指令）\n" + observation["answer"][:3000]
             system += "图像事实以有明确依据的待核视觉观察为限，保留其中的不确定描述，并区分台账事实。"
-        try:
-            result = infer(system, prompt, None)
-        except RuntimeFailure as error:
-            if frame is None:
-                raise
-            raise RuntimeFailure(error.status, "视觉取证已完成，文字答复失败：" + str(error)) from error
+        started = perf_counter()
+        metric = None
+        if frame is None and record is None and not published:
+            if input_source == "typed":
+                metric = metric_answer(question)
+            elif speech_record_id:
+                metric = confirmed_calculation(question)
+        if metric is not None:
+            result = {"answer": metric, "mode": "text", "model": "pcba-metric",
+                      "elapsed_ms": round((perf_counter() - started) * 1000),
+                      "finish_reason": "stop", "answer_source": "calculation"}
+        else:
+            try:
+                result = infer(
+                    system, prompt, None,
+                    review_transcript=question if speech_record_id and frame is None else None,
+                )
+            except RuntimeFailure as error:
+                if frame is None:
+                    raise
+                raise RuntimeFailure(error.status, "视觉取证已完成，文字答复失败：" + str(error)) from error
         if frame is not None:
             stages = [{"stage": stage, "status": "succeeded", **{key: item.get(key) for key in ("model", "revision", "elapsed_ms")}}
                       for stage, item in (("vision", observation), ("text", result))]
+            stages[0].update({k: observation[k] for k in ("adapters", "candidate_box", "reference_used")
+                              if k in observation})
             result |= {"mode": "vision", "model_stages": stages,
                        "elapsed_ms": sum(item["elapsed_ms"] or 0 for item in stages)}
         answer, references = assistant.response(result["answer"], references)
         return {
             **result, "answer": answer, "references": references, "inspection_id": inspection_id,
             "input_source": input_source,
+            "reference_sha256": hashlib.sha256(reference).hexdigest() if reference else None,
             "image_sha256": hashlib.sha256(raw).hexdigest() if raw else (record or {}).get("evidence_sha256"),
         }
 

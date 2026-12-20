@@ -247,5 +247,5 @@ def attach(app, store, runtime, access, knowledge, queue, diagnostics, speech_ar
     attach_learning(api, store, access, knowledge, scenarios.traces)
     attach_sources(api, access, sources, queue, scenarios)
     attach_integrations(api, store, access)
-    attach_speech(api, access, speech_archive)
+    attach_speech(api, access, speech_archive, runtime)
     app.include_router(api)

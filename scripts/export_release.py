@@ -23,6 +23,8 @@ def export(target, license_file):
             "verify_demo_integration", "verify_gongtu_051", "verify_gongtu_052", "verify_gongtu_060_browser", "verify_gongtu_070",
         )] +
         [OFFICIAL, Path("requirements.txt"), Path("requirements.lock.txt"), Path("docs/GONGTU_PUBLIC_QUICKSTART.md"),
+         Path("scripts/sealed_models.json"), Path("scripts/sealed_gateway.py"), Path("scripts/sealed_worker.py"),
+         Path("scripts/verify_sealed_models.py"), Path("docs/GONGTU_SEALED_SERVICE.md"),
          Path("frontend/chat-icon.svg"), Path("frontend/task-empty.svg"), Path("scripts/verify_chat_switch.cjs"), Path("docs/GONGTU_DUAL_UI.md"),
          Path("docs/GONGTU_FACTORY_SHIFT_INTAKE.md"), Path("scripts/verify_text_v13.py")] +
         [Path("docs/text-qa-v13") / name for name in (

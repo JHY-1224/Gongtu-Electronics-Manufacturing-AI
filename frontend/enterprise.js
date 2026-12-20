@@ -667,7 +667,7 @@ export function createPlatform({request, create, navigate, onAuth}) {
       }], ["question", "检查问题", "textarea", "核对焊桥、回流和风机运行证据"],
       ["sn", "产品 SN（质量和联合场景）", "text", "", true], ["board_id", "板号（可替代 SN）", "text", "", true],
       ["work_order", "生产工单（联合场景可单独使用）", "text", "", true], ["equipment_id", "设备编号（设备场景必填）", "text", "", true],
-      ...demoWindow, ["use_model", "调用基座生成待人审建议", "checkbox"]],
+      ...demoWindow, ["use_model", "调用工途模型生成待人审建议", "checkbox"]],
       (values) => post("/diagnostic-scenarios", {...values, request_key: key, use_model: values.use_model === "on"}),
       "提交诊断", (batch) => navigate("tasks", {diagnostic_run_id: batch.id}));
     }));
@@ -677,7 +677,7 @@ export function createPlatform({request, create, navigate, onAuth}) {
         ["route", "任务类型", diagnosticRoutes], ["question", "问题", "textarea"],
         ["inspection_id", "检测记录 ID", "text", "", true], ["equipment_id", "设备编号", "text", "", true],
         ["point_id", "测点编号", "text", "", true], ["alarm_id", "报警记录 ID", "text", "", true],
-        ["use_model", "调用本机基座生成待验证建议", "checkbox"]
+        ["use_model", "调用工途模型生成待验证建议", "checkbox"]
       ], (input) => post("/diagnostics", {...input, request_key: key, use_model: input.use_model === "on"}),
       "加入队列", (batch) => navigate("tasks", {diagnostic_run_id: batch.id}));
     };

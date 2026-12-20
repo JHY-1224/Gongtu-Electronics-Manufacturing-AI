@@ -6,9 +6,9 @@
   <title>工途智答 · 电子制造工作台</title>
   <link rel="icon" href="/assets/chat-icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/styles.css?v=072">
-  <link rel="preload" href="/assets/chat.css?v=2" as="style">
-  <script src="/assets/workbench.js?v=072" type="module"></script>
-  <script src="/assets/chat.js?v=2" type="module"></script>
+  <link rel="preload" href="/assets/chat.css?v=3" as="style">
+  <script src="/assets/workbench.js?v=073" type="module"></script>
+  <script src="/assets/chat.js?v=3" type="module"></script>
 </head>
 <body>
   <div id="chat-home" hidden></div>
@@ -82,7 +82,7 @@
                 <label for="question" class="visually-hidden">输入工艺问题</label>
                 <textarea id="question" rows="4" maxlength="2000" placeholder="例如，SPI 提示锡膏体积偏低，怎样核对同板测量和炉后 AOI？"></textarea>
                 <div class="composer-footer">
-                  <span id="input-status" class="muted" role="status">在本机处理输入</span>
+                  <span id="input-status" class="muted" role="status">使用工途微调服务</span>
                   <button class="button primary" id="send" type="submit">提交分析 <span aria-hidden="true">↗</span></button>
                 </div>
               </form>
@@ -125,9 +125,9 @@
             <section class="card model-card">
               <div class="card-heading"><h2>模型运行状态</h2><button class="text-button" id="reload-status" type="button">刷新</button></div>
               <ul class="models">
-                <li><div><strong>文本问答</strong><small>Qwen3.5-9B</small></div><span class="model-state" data-engine="text">检查中</span></li>
-                <li><div><strong>图文分析</strong><small>Qwen3-VL-8B</small></div><span class="model-state" data-engine="vision">检查中</span></li>
-                <li><div><strong>语音转写</strong><small>Qwen3-ASR-1.7B</small></div><span class="model-state" data-engine="speech">检查中</span></li>
+                <li><div><strong>文本问答</strong><small>Qwen3.5-9B · v13 LoRA</small></div><span class="model-state" data-engine="text">检查中</span></li>
+                <li><div><strong>图文分析</strong><small>Qwen3-VL-8B · 主辅 LoRA</small></div><span class="model-state" data-engine="vision">检查中</span></li>
+                <li><div><strong>语音转写与播报</strong><small>Qwen3-ASR · Serena</small></div><span class="model-state" data-engine="speech">检查中</span></li>
               </ul>
             </section>
           </aside>
@@ -182,7 +182,7 @@
                 <canvas id="axi-image" role="img" aria-label="显示 AXI 原方向预览及定位框"></canvas>
                 <p id="axi-message" class="muted" role="status" hidden></p>
                 <div class="detail-actions">
-                  <button class="button secondary" id="axi-suggest" type="button">基座定位候选</button>
+                  <button class="button secondary" id="axi-suggest" type="button">模型定位候选</button>
                   <button class="button primary" id="axi-add-location" type="button">添加定位框</button>
                   <button class="button secondary" id="axi-draw" type="button" aria-pressed="false">在图上框选</button>
                   <button class="button secondary" id="axi-frame-review" type="button">整图复判</button>

@@ -14,6 +14,7 @@ from pydantic import StringConstraints
 
 from ..contracts import Contract
 from ..runtime import RuntimeFailure
+from ..speech_reading import prepare_spoken_answer
 from .security import REVIEW, audit, utcnow
 
 
@@ -87,12 +88,16 @@ def speak(text):
         raise RuntimeFailure(503, "本机中文 TTS 语音或转换组件不可用") from error
 
 
-def attach_speech(api, access, archive):
+def attach_speech(api, access, archive, runtime=None):
+    synthesize = getattr(runtime, "synthesize", None)
+
     @api.get("/speech/capabilities")
     def capabilities(request: Request):
         access.require(request)
         return {"short_recording": True, "confirmable_transcript": True,
-                "os_tts": sys.platform == "darwin", "streaming_mode": "reserved"}
+                "os_tts": not synthesize and sys.platform == "darwin",
+                "project_tts": bool(synthesize and runtime.status()["models"]["tts"]["available"]),
+                "streaming_mode": "reserved"}
 
     @api.get("/speech/{ident}")
     def record(request: Request, ident: str):
@@ -107,4 +112,10 @@ def attach_speech(api, access, archive):
     @api.post("/tts")
     def tts(request: Request, body: SpeechText):
         access.require(request)
-        return Response(speak(body.text), media_type="audio/wav")
+        spoken = prepare_spoken_answer(body.text)
+        if not spoken:
+            raise HTTPException(422, "没有可播报的正文")
+        if synthesize:
+            return Response(synthesize(spoken), media_type="audio/wav",
+                            headers={"X-Gongtu-Voice": "Qwen3-TTS-Serena-v8", "Cache-Control": "no-store"})
+        return Response(speak(spoken), media_type="audio/wav")

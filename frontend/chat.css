@@ -292,7 +292,7 @@ textarea:focus,input:focus{outline:none}
 }
 @media(max-width:370px) {
   .composer-tools .image-button>.anticon {display:none}
-  .composer-tools .model-pill {max-width:60px}
+  .composer-tools .model-pill {max-width:94px}
 }
 @media(max-height:540px) {
   .topbar {height:42px}
@@ -304,6 +304,7 @@ textarea:focus,input:focus{outline:none}
 
 /* The project model remains the default. Cloud use lasts one request. */
 #model-picker {max-width:132px}
+.pair-reference {display:flex;gap:6px;align-items:center;color:#375071;font-size:12px;cursor:pointer}
 #model-picker.cloud-picked {color:#004eaf;background:#edf4ff;border-color:#aacbfe}
 #cloud-hint {display:flex;justify-content:space-between;gap:6px;align-items:center;flex-wrap:wrap;color:#1759b8;font-size:12px}
 #use-project,.compare,.model-note a {color:#1455b6;font-size:12px}

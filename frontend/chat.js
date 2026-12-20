@@ -1,4 +1,4 @@
-import {examples, icon, shell} from "./chat-view.js?v=2";
+import {examples, icon, shell} from "./chat-view.js?v=3";
 
 const host = document.getElementById("chat-home");
 const workbench = document.querySelector(".shell");
@@ -51,7 +51,7 @@ function modal(title, ...children) {
 $("guide").onclick = () => modal("从一个具体问题开始",
   ...["Enter 发送，Shift + Enter 换行。追问可带入上一轮的简短文字记录，换题请开启新对话。",
       "支持粘贴、拖放或选择最多 3 张静态图片，按顺序逐张分析。追问图片细节时请重新附图。",
-      "上传或录制语音后先核对文字，再发送。登录后的本机转写按工作台规则留档。百炼转写仅回填文字，播报仍用系统语音。",
+      "上传或录制语音后先核对文字，再发送。工途转写在登录后留档，百炼转写仅回填。工途播报使用 Serena。",
       "对话历史只在本页保留，刷新、关闭或换账号后清除。工作台留档独立保存。使用百炼会将确认的内容发送至阿里云。",
       "停止等待不会中断已在服务端运行的推理。配方变更和质量放行仍需现场授权。"].map(s=>element("p",s)));
 
@@ -141,17 +141,24 @@ async function authorize() {
   }
   return true;
 }
-let projectLabel = "项目模型", chosen = null, catalog, connectionReady = false;
+const projectLabel = "工途微调服务";
+const cloudProvider = {name:"阿里云百炼"};
 const cloudNames = {decision:"是非判断", chat:"文字问答", vision:"图片分析", speech:"录音转写"};
+let chosen = null, catalog, serviceCheck, connectionReady = false;
 
+function cloudRoute(images, audio = false) {
+  if (audio) return {id:catalog.speech,name:"Paraformer",kind:"speech"};
+  if (images.length) return {id:catalog.vision,name:"千问 4 视觉",kind:"vision"};
+  return catalog.models.find(m => m.id === "qwen4-35b-a3b") || catalog.models.find(m => m.kind === "chat");
+}
 function chooseModel(choice) {
   chosen = choice;
-  $("model").textContent = choice ? choice.name.split(" ")[0] : projectLabel;
-  $("model-picker").title = choice ? "本次使用阿里云百炼 · " + choice.name : "选择模型";
+  $("model").textContent = choice ? choice.name : projectLabel;
+  $("model-picker").title = choice ? "本次使用阿里云百炼" : "选择服务";
   $("model-picker").classList.toggle("cloud-picked", !!choice);
-  $("model-picker").querySelector("i, .status-dot").classList.toggle("online", !choice && connectionReady);
+  $("model-picker").querySelector(".status-dot").classList.toggle("online", choice ? !!catalog?.configured : connectionReady);
   $("cloud-hint").hidden = !choice;
-  if (choice) $("cloud-label").textContent = "仅本次 · 百炼 " + choice.name + " · " + cloudNames[choice.kind];
+  if (choice) $("cloud-label").textContent = "仅本次 · 按内容选择百炼服务，发送前需确认";
 }
 $("use-project").onclick = () => chooseModel(null);
 function modelOption(name, detail, handler, selected = false) {
@@ -161,35 +168,27 @@ function modelOption(name, detail, handler, selected = false) {
   row.append(element("strong",name),element("small",detail));
   return row;
 }
-function openModels(turn = null) {
+async function openModels(turn = null) {
+  await serviceCheck;
   if (request || recording || host.hidden) return;
-  const rows = [];
-  if (!turn) rows.push(modelOption(projectLabel + " · 默认", "文字、图片、语音均由项目服务处理", () => {
-    chooseModel(null);$("panel").close();
-  },!chosen));
-  const heading = element("div","阿里云百炼 · 北京","provider-title");
-  rows.push(heading);
-  if (!catalog?.configured) rows.push(element("p","服务端尚未配置百炼连接，当前使用项目模型。"));
-  else if (!account?.actor) rows.push(button("登录后使用百炼",()=>{$("panel").close();login();}));
-  const choices = [...(catalog?.models || [])];
-  if (catalog?.vision) choices.push({id:catalog.vision,name:"千问 4 视觉",kind:"vision"});
-  if (catalog?.speech) choices.push({id:catalog.speech,name:"Paraformer 实时识别",kind:"speech"});
-  for (const choice of choices) {
-    if (turn && (turn.images.length ? choice.kind !== "vision" : !["chat","decision"].includes(choice.kind))) continue;
-    const selected = !turn && choice.id === chosen?.id && choice.kind === chosen.kind;
-    const item = modelOption(choice.name, cloudNames[choice.kind] + " · " + choice.id, () => {
-      if (turn) confirmCloud(choice,turn);
-      else {
-        chooseModel(choice);
-        $("panel").close();
-        input.focus();
-      }
-    },selected);
-    item.disabled = !catalog?.configured || !account?.actor;
-    item.dataset.model = choice.id;
-    item.dataset.kind = choice.kind;
-    rows.push(item);
+  if (turn && catalog?.configured && account?.actor) {
+    return confirmCloud(cloudRoute(turn.images),turn);
   }
+  const project = modelOption(projectLabel + " · 默认",
+    connectionReady ? "私有 GPU · 文字、图像、语音" : "未连接 · 不会自动转发到云端", () => {
+      chooseModel(null);$("panel").close();input.focus();
+    },!chosen);
+  project.dataset.provider = "project";
+  const cloud = modelOption(cloudProvider.name,
+    !catalog?.configured ? "备用服务 · 尚未配置" : !account?.actor ? "登录后使用备用服务" : "备用和参考 · 按输入匹配文字、图片或录音", () => {
+      $("panel").close();
+      if (!account?.actor) return login();
+      chooseModel(cloudProvider);
+      input.focus();
+    },!!chosen);
+  cloud.dataset.provider = "bailian";
+  cloud.disabled = !catalog?.configured;
+  const rows = [project,cloud];
   const note = element("p","发送前逐次确认。免费额度用尽后可能收费。","model-note");
   const quota = element("a","查看额度 ↗");
   quota.href = "https://bailian.console.aliyun.com/cn-beijing/costing-balance/free-quota";
@@ -197,32 +196,31 @@ function openModels(turn = null) {
   quota.rel = "noopener noreferrer";
   note.append(quota);
   rows.push(note);
-  if (!turn) rows.push(button("查看项目模型状态",()=>models(true)));
-  modal(turn ? "用同一问题获取云端参考" : "选择模型",...rows);
+  rows.push(button("查看服务状态",()=>models(true)));
+  modal("选择服务",...rows);
 }
 async function models(show = false) {
   try {
     const [info, cloud] = await Promise.all([api("status"),api("platform/bailian").catch(()=>null)]);
     catalog = cloud;
-    const local = info.execution === "local" && !info.adapter;
-    projectLabel = local ? "本机基座" : (info.adapter || "项目模型");
+    if (!catalog?.configured) chosen = null;
     connectionReady = !!info.models.text?.available;
     root.querySelectorAll(".status-dot").forEach(dot=>dot.classList.toggle("online",connectionReady));
     chooseModel(chosen);
     if (show && !host.hidden) {
       const rows = [];
-      for (const [key,label] of [["text","文本问答"],["vision","图片分析"],["speech","语音转写"]]) {
+      for (const [key,label] of [["text","文本问答"],["vision","图片分析"],["speech","语音转写"],["tts","语音播报"]]) {
         const m = info.models[key];
-        const p = element("p", label + " · " + (m?.available ? "文件已就绪" : "待配置"));
+        const p = element("p", label + " · " + (m?.available ? (m.resident ? "已加载" : "按需加载") : "未连接"));
         p.append(element("small", m?.id || "未提供模型标识"));
         rows.push(p);
       }
       modal("模型与连接", ...rows,
-        element("p",local ? "本机使用基座模型，未加载封板 LoRA。语音播报使用工作台配置的系统语音。" : "请以实际服务返回的模型信息为准。","muted"),
-        button("选择模型",()=>openModels()),button("刷新状态", () => models(true)));
+        element("p","工途使用私有 GPU。百炼仅接收逐次确认的内容，其他百炼模型只在云端参考中备用。","muted"),
+        button("选择服务",()=>openModels()),button("刷新状态", () => models(true)));
     }
   } catch {
-    projectLabel = "连接失败";
+    catalog = null;
     connectionReady = false;
     chooseModel(null);
     if (show) notify("模型状态暂时不可用。");
@@ -238,7 +236,7 @@ function confirmCloud(choice, existing = null, recordingFile = null) {
   const images = existing ? existing.images : picks;
   if (!audio && (existing?.voice || (!existing && voice))) return notify("语音校对稿请使用项目模型。");
   if (!audio && images.length !== (vision ? 1 : 0)) return notify(vision ?
-    "百炼图片分析每次需要一张图片。" : "请先移除图片，或选择千问 4 视觉。");
+    "百炼图片分析每次需要一张图片。" : "请先移除图片。");
   const question = existing?.question || input.value.trim() || (vision ? "请描述图中可以确认的现象。" : "");
   if (!audio && !question) return;
   const preview = element("div",audio ? "本次录音 · " + (recordingFile.size/1024).toFixed(1) + " KB" : question,"cloud-preview");
@@ -274,6 +272,7 @@ async function askCloud(choice,question,existing) {
       picks = [];
       clearDraft();
     }
+    (turn.cloudAttempts ||= []).push(choice.id);
     turn.pending = "正在等待百炼 · " + choice.name;
     turn.cloudError = "";
     render();
@@ -358,6 +357,14 @@ function renderPicks() {
     box.append(thumbnail(p,i),element("span","图片 " + (i+1)),remove);
     return box;
   }));
+  if (picks.length === 2) {
+    const label = element("label",null,"pair-reference");
+    const paired = element("input");
+    paired.type = "checkbox";
+    paired.id = "pair-reference";
+    label.append(paired,document.createTextNode("第 2 张为已核实的正常参照"));
+    $("picks").append(label);
+  }
   refreshControls();
 }
 function attach(files) {
@@ -469,9 +476,23 @@ function render() {
     logo.innerHTML = icon("grid");
     const body = element("div",null,"answer-body");
     body.append(element("div","工途智答","answer-name"));
-    t.results.forEach((r,i)=>body.append(answerView(r, t.images.length>1 ? "图片 " + (i+1) + " · " : "")));
+    t.results.forEach((r,i)=>body.append(answerView(r, t.paired ? "对照第 2 张 · " : t.images.length>1 ? "图片 " + (i+1) + " · " : "")));
     for (const result of t.cloudReplies || []) body.append(answerView(result,"阿里云百炼 · 参考 · "));
-    if (t.cloudError) body.append(element("div",t.cloudError,"job-error"));
+    if (t.cloudError) {
+      body.append(element("div",t.cloudError,"job-error"));
+      if (catalog?.configured && !t.images.length && !t.voice && !t.pending) {
+        const next = catalog.models.filter(m => !(t.cloudAttempts || []).includes(m.id));
+        if (next.length) {
+          const backups = element("details");
+          backups.append(element("summary","百炼备用模型"));
+          for (const option of next) {
+            const label = option.name + (option.kind === "decision" ? " · 仅是非判断" : "");
+            backups.append(button(label,()=>confirmCloud(option,t)));
+          }
+          body.append(backups);
+        }
+      }
+    }
     if (!t.pending && !t.voice && t.images.length <= 1) {
       const compare = button("云端参考",()=>openModels(t));
       compare.classList.add("compare");
@@ -504,7 +525,7 @@ function followup(text, previous) {
 async function send() {
   if (request) {request.abort();return;}
   if (recording || (!input.value.trim() && !picks.length)) return;
-  if (chosen) return confirmCloud(chosen);
+  if (chosen) return confirmCloud(cloudRoute(picks));
   const controller = request = new AbortController();
   refreshControls();
   try {
@@ -512,7 +533,7 @@ async function send() {
     stopAudio();
     const question = input.value.trim() || "请按图中可见信息给出复核建议。";
     const previous = current?.turns.at(-1);
-    const turn = {question, images:picks, voice, results:[]};
+    const turn = {question, images:picks, voice, results:[],paired:picks.length === 2 && !!$("pair-reference")?.checked};
     if (!current) {
       current = {turns:[]};
       conversations.unshift(current);
@@ -521,15 +542,16 @@ async function send() {
     picks = [];
     clearDraft();
     try {
-      for (const f of turn.images.length ? turn.images : [null]) {
+      for (const f of turn.paired ? [turn.images[0]] : turn.images.length ? turn.images : [null]) {
         const data = new FormData();
         const i = turn.results.length + 1;
-        turn.pending = f ? "正在分析图片 " + i + " / " + turn.images.length : "正在组织答复…";
+        turn.pending = turn.paired ? "正在对照正常参照图…" : f ? "正在分析图片 " + i + " / " + turn.images.length : "正在组织答复…";
         render();
         data.append("question",turn.voice || f ? question : followup(question,previous));
         data.append("input_source",turn.voice ? "speech" : "typed");
         if (turn.voice?.id) data.append("speech_record_id",turn.voice.id);
         if (f) data.append("image",f.file);
+        if (turn.paired) data.append("reference_image",turn.images[1].file);
         const reply = await api("assistant/ask",{method:"POST", body:data,signal:controller.signal});
         if (controller.signal.aborted) break;
         turn.results.push(reply);
@@ -561,9 +583,9 @@ async function pcmClip(file) {
 async function transcribe(file, cloud = false) {
   if (!file || recording || request) return;
   if (file.size > 12*1024*1024) return notify("音频不能超过 12 MB。");
-  if (!cloud && chosen && chosen.kind !== "speech") return notify("请先选择项目模型或 Paraformer 录音转写。");
+
   if (!cloud && input.value && !confirm("转写成功后替换当前文字？")) return;
-  if (!cloud && chosen) return confirmCloud(chosen,null,file);
+  if (!cloud && chosen) return confirmCloud(cloudRoute([],true),null,file);
   const controller = request = new AbortController();
   refreshControls();
   try {
@@ -583,6 +605,8 @@ async function transcribe(file, cloud = false) {
     voice = {id:data.speech_record_id};
     const checks = [...(data.term_corrections || []).map(x=>x.source+" → "+x.replacement),
       ...(data.identifier_suggestions || []).map(x=>x.source+"（可能为"+x.candidate+"）")];
+    if (data.auxiliary_error) checks.push("辅助识别不可用，请回听核对位号");
+    if (data.retry_error) checks.push("重识别未完成，请核对原音");
     speechStatus([cloud ? "百炼 Paraformer · 请核对后发送给项目模型" : "请核对转写后再发送", ...checks].join(" · "));
   } catch (e) {
     speechStatus(voice ? "请核对转写后再发送" : "");
@@ -607,7 +631,7 @@ function stopRecording(discard = false) {
 }
 $("mic").onclick = async () => {
   if (recording) {stopRecording();return;}
-  if (chosen && chosen.kind !== "speech") return notify("请先选择项目模型或 Paraformer 录音转写。");
+
   if (request) return;
   const job = recording = {};
   refreshControls();
@@ -669,7 +693,7 @@ async function route(event) {
   }
   $("switch").setAttribute("href",lastWorkspace);
   document.getElementById("answer-audio").pause();
-  models();
+  serviceCheck = models();
   await checkSession();
   if (!location.hash || location.hash === "#chat") host.hidden = false;
 }

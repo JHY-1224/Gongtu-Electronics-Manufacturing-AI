@@ -1,4 +1,4 @@
-import {createPlatform, platformLabels} from "./enterprise.js?v=072";
+import {createPlatform, platformLabels} from "./enterprise.js?v=073";
 
 const $ = (id) => document.getElementById(id);
 const state = {
@@ -27,7 +27,7 @@ const axiCategories = {
   suspected_open: "疑似开焊", other: "其他可疑影像"
 };
 const axiView = {unspecified: "未提供", top_down: "俯视", oblique: "斜视", cross_section: "切层"};
-const axiOrigins = {manual: "人工框选", device: "设备坐标", base_model: "基座候选"};
+const axiOrigins = {manual: "人工框选", device: "设备坐标", base_model: "模型候选"};
 const axiReviews = {...reviewLabels, false_call: "排除候选"};
 
 function create(tag, text, className) {
@@ -61,15 +61,16 @@ async function updateModels() {
     const data = await request("/api/status");
     let count = 0;
     for (const node of document.querySelectorAll("[data-engine]")) {
-      const ready = data.models[node.dataset.engine]?.available;
-      node.textContent = ready ? "文件已就绪" : "待配置";
+      const ready = data.models[node.dataset.engine]?.available &&
+        (node.dataset.engine !== "speech" || data.models.tts?.available);
+      node.textContent = ready ? "服务可用" : "未连接";
       node.classList.toggle("ready", !!ready);
       node.classList.toggle("missing", !ready);
       if (ready) count += 1;
     }
     top.classList.toggle("ready", count === 3);
     top.classList.toggle("partial", count !== 3);
-    top.querySelector("span").textContent = data.busy ? "本机推理中" : "本机模型 " + count + " / 3";
+    top.querySelector("span").textContent = data.busy ? "工途推理中" : "工途微调 " + count + " / 3";
   } catch {
     top.classList.remove("ready");
     top.classList.add("partial");
@@ -177,7 +178,8 @@ function setMode(mode) {
 function showAnswer(data) {
   $("answer-text").textContent = data.answer.replace(/^#{1,6} +/gm, "").replace(/\*\*([^*]+)\*\*/g, "$1");
   const timing = (data.elapsed_ms / 1000).toFixed(1) + " 秒";
-  const shortModel = data.model_stages?.length ? "Qwen3-VL-8B → Qwen3.5-9B" : "Qwen3.5-9B";
+  const shortModel = data.answer_source === "calculation" ? "按项目公式计算" :
+    (data.model_stages?.length ? "Qwen3-VL-8B → Qwen3.5-9B" : "Qwen3.5-9B");
   $("answer-meta").textContent = shortModel + " · " + timing +
     (data.input_source === "speech" ? " · 语音稿" : "") +
     (data.finish_reason === "length" ? " · 达到输出上限" : "");
@@ -214,7 +216,7 @@ $("ask-form").addEventListener("submit", async (event) => {
   state.answering = true;
   $("send").disabled = true;
   $("answer-card").hidden = true;
-  setStatus($("input-status"), "正在调用本机基座模型…");
+  setStatus($("input-status"), "正在调用工途微调服务…");
   try {
     showAnswer(await request("/api/assistant/ask", {method: "POST", body: form}));
     setStatus($("input-status"), "分析完成");
@@ -235,13 +237,23 @@ async function transcribe(file) {
   $("question-audio").disabled = true;
   const form = new FormData();
   form.append("audio", file);
-  setStatus($("voice-status"), "本机 Qwen3-ASR 正在转写…");
+  setStatus($("voice-status"), "工途 Qwen3-ASR 正在转写…");
   try {
     const data = await request("/api/assistant/transcribe", {method: "POST", body: form});
     $("question").value = data.transcript.slice(0, 2000);
     state.voiceDraft = true;
     state.speechRecord = data.speech_record_id;
-    setStatus($("voice-status"), "已填入机器转写稿。请核对板号与术语，再提交分析。");
+    const corrections = data.term_corrections?.length || 0;
+    const candidates = [...new Set([
+      ...(data.term_corrections || []).filter(item => item.requires_confirmation)
+        .map(item => `${item.source}→${item.replacement}`),
+      ...(data.identifier_suggestions || []).map(item => `${item.source}（可能 ${item.candidate}）`),
+    ])];
+    const review = (candidates.length ? ` 待核对 ${candidates.join("、")}。` : "") +
+      (data.auxiliary_error || data.retry_error ? " 辅助复核未完成，请回听核对。" : "");
+    setStatus($("voice-status"), corrections
+      ? `机器稿已按术语及位号规则校正 ${corrections} 处。请回听核对板号、术语和数字，再提交分析。${review}`
+      : `已填入机器转写稿。请核对板号与术语，再提交分析。${review}`);
     $("question").focus();
   } catch (error) {
     setStatus($("voice-status"), error.message, true);
@@ -801,7 +813,7 @@ $("axi-suggest").addEventListener("click", async () => {
   const button = $("axi-suggest");
   const selected = () => state.selectedInspection?.id === row.id;
   button.disabled = true;
-  axiMessage("本机视觉基座正在定位…");
+  axiMessage("工途视觉模型正在定位…");
   try {
     const result = await jsonPost("/api/inspections/" + row.id + "/axi/suggest", axiIdentity(row));
     if (selected()) {
@@ -809,7 +821,7 @@ $("axi-suggest").addEventListener("click", async () => {
       await selectInspection(row.id);
       if (selected()) axiMessage(result.location_ids.length
         ? "返回 " + result.location_ids.length + " 个候选 · 新增 " + result.created + " 个。请逐框复判。"
-        : "基座未给出候选。可使用设备坐标或人工框选。");
+        : "模型未给出候选。可使用设备坐标或人工框选。");
     }
     loadInspections();
   } catch (error) {
