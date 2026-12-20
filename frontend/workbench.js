@@ -914,6 +914,7 @@ $("question").addEventListener("input", () => {
 window.addEventListener("pagehide", () => stopRecording(true));
 let wasLoggedIn = false;
 const platform = createPlatform({request, create, navigate: page, onAuth: (loggedIn) => {
+  if (loggedIn !== wasLoggedIn) window.dispatchEvent(new Event("gongtu-auth-change"));
   $("answer-tts").hidden = !loggedIn;
   if (!loggedIn && wasLoggedIn) {
     state.speechRecord = null;
@@ -953,7 +954,13 @@ $("answer-tts").addEventListener("click", async () => {
 function openLocation() {
   const [target, search] = location.hash.slice(1).split("?", 2);
   if (Object.hasOwn(platformLabels, target)) page(target, new URLSearchParams(search), true);
-  else page("assistant", {}, true);
+  else {
+    page("assistant", {}, true);
+    if (!location.hash || location.hash === "#chat") {
+      stopRecording(true);
+      $("assistant-page").hidden = true;
+    }
+  }
 }
 openLocation();
 window.addEventListener("hashchange", openLocation);
