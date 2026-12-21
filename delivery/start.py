@@ -133,25 +133,39 @@ def install():
         subprocess.run([*pip, "check"], check=True)
 
 
-def check_env():
-    for role in ROLES:
+def check_env(*, web_only=False):
+    for role in (("web",) if web_only else ROLES):
         if not python(role).is_file():
             raise SystemExit("解释器未准备，请先执行 install 或设置对应环境变量：" + role)
-        subprocess.run([python(role), "-B", "-c", """
+        result = subprocess.run([python(role), "-B", "-c", """
 import importlib.metadata as m, sys
 if sys.version_info[:2] != (3,12):
     sys.exit("需要 Python 3.12")
-for entry in sys.argv[1:]:
+role = sys.argv[1]
+for entry in sys.argv[2:]:
     name, version = entry.split("==")
-    actual = m.version(name)
+    try:
+        actual = m.version(name)
+    except m.PackageNotFoundError:
+        sys.exit(f"{role} 环境缺少 {entry}，请按 requirements/{role}.txt 补装依赖")
     if name == "torchaudio" and actual in {"2.8.0", "2.8.0+cu128"}:
         continue
     if actual != version:
-        sys.exit("依赖版本不匹配 " + entry)
-""", *(ROOT / "requirements" / (role + ".txt")).read_text().splitlines(),
+        sys.exit(f"{role} 环境需要 {entry}，当前版本 {actual}")
+if role == "web":
+    import numpy as np
+    from scipy.stats import shapiro
+    peak = np.abs(np.fft.rfft([0., 1., 0., -1.])).argmax()
+    if peak != 1 or not np.isfinite(shapiro([1., 2., 3., 4.]).pvalue):
+        sys.exit("Web 频谱或正态性计算异常")
+    print("Web 依赖版本、NumPy 频谱和 SciPy 正态性检查通过")
+""", role, *(ROOT / "requirements" / (role + ".txt")).read_text().splitlines(),
                         *([] if role == "web" else ["torch==2.8.0+cu128", "torchvision==0.23.0+cu128"]),
-                        *(["torchaudio==2.8.0+cu128"] if role == "tts" else [])], check=True)
-    subprocess.run([python("text"), "-B", "-c", "import torch,sys; sys.exit(0 if torch.cuda.is_available() and torch.cuda.is_bf16_supported() else '需要支持 BF16 的 CUDA GPU')"], check=True)
+                        *(["torchaudio==2.8.0+cu128"] if role == "tts" else [])])
+        if result.returncode:
+            raise SystemExit(f"{role} 环境检查失败，请核对解释器和依赖清单")
+    if not web_only:
+        subprocess.run([python("text"), "-B", "-c", "import torch,sys; sys.exit(0 if torch.cuda.is_available() and torch.cuda.is_bf16_supported() else '需要支持 BF16 的 CUDA GPU')"], check=True)
 
 
 def serve(port, gateway_port):
@@ -211,7 +225,7 @@ def serve(port, gateway_port):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=("install","download","verify","account","serve","check","fetch-files"))
+    parser.add_argument("action", choices=("install","download","verify","account","serve","check","check-web","fetch-files"))
     parser.add_argument("--port", type=int, default=5318)
     parser.add_argument("--gateway-port", type=int, default=59389)
     parser.add_argument("--username", default="supervisor")
@@ -224,6 +238,9 @@ def main():
     verify_files()
     if args.action == "install":
         install()
+        return
+    if args.action == "check-web":
+        check_env(web_only=True)
         return
     materialize()
     if args.action == "verify":

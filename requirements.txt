@@ -3,6 +3,8 @@ uvicorn==0.54.0
 python-multipart==0.0.32
 Pillow==12.3.0
 pydantic==2.14.1
+numpy==2.5.5
+scipy==1.18.1
 mlx==0.32.4
 mlx-lm==0.32.2
 mlx-vlm==0.8.4

@@ -1,10 +1,10 @@
 """Assemble a clean source candidate from the explicit public file list."""
 
 import argparse
-import re
 import shutil
 from pathlib import Path
 
+from .build_customer import public_readme
 from .gongtu_readiness.model_files import OFFICIAL, PROJECT, digest
 
 
@@ -14,7 +14,9 @@ def export(target, license_file):
         [path.relative_to(PROJECT) for path in (PROJECT / "frontend").iterdir()
          if path.suffix in {".js", ".html", ".css", ".csv"}] +
         [path.relative_to(PROJECT) for path in (PROJECT / "platform").glob("*.json")] +
-        [path.relative_to(PROJECT) for path in (PROJECT / "tests").glob("test_*.py")] +
+        # The PCBA review suite stays with its Mac-only review tools and signed evidence.
+        [path.relative_to(PROJECT) for path in (PROJECT / "tests").glob("test_*.py")
+         if path.name != "test_pcba_review.py"] +
         [Path("scripts/gongtu_readiness") / f"{name}.py" for name in (
             "__init__", "candidate_preflight", "data_audit", "dry_run", "evaluation", "model_files", "train_lora",
             "route_audit", "cloud_probe",
@@ -24,41 +26,30 @@ def export(target, license_file):
             "verify_demo_integration", "verify_gongtu_051", "verify_gongtu_052", "verify_gongtu_060_browser", "verify_gongtu_070",
         )] +
         [Path("delivery") / name for name in (
-            "README.md", "start.py", "requirements/web.txt", "requirements/text.txt",
+            "start.py", "requirements/web.txt", "requirements/text.txt",
             "requirements/speech.txt", "requirements/tts.txt",
         )] +
-        [Path("scripts/build_customer.py"), OFFICIAL, Path("requirements.txt"), Path("requirements.lock.txt"), Path("docs/GONGTU_PUBLIC_QUICKSTART.md"),
+        [Path("scripts/build_customer.py"), OFFICIAL, Path("requirements.txt"), Path("requirements.lock.txt"),
          Path("scripts/sealed_models.json"), Path("scripts/sealed_gateway.py"), Path("scripts/sealed_worker.py"),
-         Path("scripts/verify_sealed_models.py"), Path("docs/GONGTU_SEALED_SERVICE.md"),
-         Path("frontend/chat-icon.svg"), Path("frontend/task-empty.svg"), Path("scripts/verify_chat_switch.cjs"), Path("docs/GONGTU_DUAL_UI.md"),
-         Path("docs/GONGTU_FACTORY_SHIFT_INTAKE.md"), Path("scripts/verify_text_v13.py")] +
-        [Path("docs/GONGTU_090_AUDIO_EXECUTION_PLAN.md"), Path("docs/vision-development-closeout/README.md"),
+         Path("scripts/verify_sealed_models.py"), Path("scripts/verify_text_v13.py"),
+         Path("frontend/chat-icon.svg"), Path("frontend/task-empty.svg"), Path("scripts/verify_chat_switch.cjs"),
          Path("scripts/text_v14_eval.py"), Path("scripts/text_v14_train.py"), Path("scripts/verify_text_v14.py")] +
-        [Path("docs/text-qa-v14") / name for name in (
-            "README.md", "RESULTS.md", "manifest.json", "metrics.json", "review-index.tsv", "text-config.json",
-        )] +
-        [Path("docs/text-qa-v13") / name for name in (
-            "README.md", "manifest.json", "review-index.tsv", "text-config.json", "metrics.json",
-        )],
+        [Path("docs") / version / name for version in ("text-qa-v13", "text-qa-v14")
+         for name in ("manifest.json", "metrics.json", "review-index.tsv", "text-config.json")],
     )
-    for rel in source_paths:
+    for rel in [*source_paths, Path("README.md")]:
         source = PROJECT / rel
         if source.resolve() != source or not source.is_file():
             raise ValueError(f"公开清单包含非普通在库文件：{rel}")
     if license_file and (not license_file.is_file() or not license_file.read_text(encoding="utf-8").strip()):
         raise ValueError("源码许可证须是已经确认的非空文件")
+    manual = public_readme((PROJECT / "README.md").read_text(encoding="utf-8"))
     target.mkdir()
+    (target / "README.md").write_text(manual, encoding="utf-8")
     for rel in source_paths:
         destination = target / rel
         destination.parent.mkdir(parents=True, exist_ok=True)
-        if rel == Path("delivery/README.md"):
-            manual = (PROJECT / rel).read_text(encoding="utf-8")
-            manual = re.sub(r"(?m)^git clone https://gitee[.]com/[^\s]+$",
-                            'git clone "$CUSTOMER_REPO_URL" Gongtu-Electronics-Manufacturing-AI', manual)
-            destination.write_text(manual, encoding="utf-8")
-        else:
-            shutil.copyfile(PROJECT / rel, destination)
-    shutil.copyfile(target / "docs/GONGTU_PUBLIC_QUICKSTART.md", target / "README.md")
+        shutil.copyfile(PROJECT / rel, destination)
     if license_file:
         shutil.copyfile(license_file, target / "LICENSE")
     (target / ".gitignore").write_text(

@@ -211,7 +211,7 @@ def write_result(project, out):
         "text": result["text"]["licenses"], "vision": result["vision"]["licenses"],
         "asr": {"public_AISHELL": "Apache-2.0, publisher transcripts pending listening verification",
                 "synthetic": "project script with synthetic audio, intended for engineering only; voice/model rights subject to intended use"},
-        "source_audit": "docs/ELECTRONICS_MANUFACTURING_LICENSE_AUDIT.md",
+        "source_audit": "README.md#license-audit",
     }
     descriptions = {
         "text": "Internal reference and exercise dataset. Requires source-family isolation and expert adjudication.",

@@ -6,10 +6,12 @@ import math
 import unittest
 from datetime import datetime, timedelta
 from decimal import Decimal
+from random import Random
+from unittest.mock import Mock
 
 from pydantic import ValidationError
 
-from gongtu.enterprise.decision_equipment import Waveform, examine, timed_signal
+from gongtu.enterprise.decision_equipment import EquipmentAnalysis, Waveform, examine, timed_signal
 from gongtu.enterprise.decision_math import correlation, individuals_chart, rate
 from gongtu.enterprise.decision_process import ProcessQuery, verified_capability
 from gongtu.mock.fixtures import make_image
@@ -97,6 +99,33 @@ def waveform_fixture():
 
 
 class DecisionMathTests(unittest.TestCase):
+    def test_waveform_spectrum_peak_and_rms(self):
+        wave = waveform_fixture()
+        equipment = EquipmentAnalysis(Mock(), {}, None, None)
+        equipment.get_signal = Mock(return_value={
+            "body": wave, "kind": "waveform", "point_id": "wave",
+            "occurred_at": START, "digest": "demo",
+        })
+        result = equipment.spectrum("DEMO-WAVE-01", "fft-demo-1")
+        self.assertEqual(result["peaks"][0]["frequency_hz"], 16)
+        self.assertAlmostEqual(result["peaks"][0]["amplitude"], 3, places=4)
+        self.assertAlmostEqual(result["rms"], 3 / math.sqrt(2))
+
+    def test_capability_shapiro_and_independent_boards(self):
+        rng = Random(0)
+        values = [Decimal(str(rng.gauss(100, 1))) for _ in range(60)]
+        points = [{"board_id": str(i), "value": value} for i, value in enumerate(values)]
+        chart = individuals_chart(values)
+        review = {"revision": 3, "body": {"lower": 95, "upper": 105, "capability_basis": "DEMO"}}
+        result = verified_capability(points, chart, review)
+        self.assertEqual(result["status"], "calculated")
+        self.assertEqual(result["window_revision"], 3)
+        self.assertAlmostEqual(result["shapiro_p"], 0.85697446, places=5)
+        self.assertAlmostEqual(result["cp"], 1.32568071)
+        self.assertAlmostEqual(result["cpk"], 1.32394094)
+        points[-1]["board_id"] = points[0]["board_id"]
+        self.assertEqual(verified_capability(points, chart, review)["status"], "withheld")
+
     def test_denominators_and_controls(self):
         self.assertIsNone(rate(0, 0, 4)["ratio"])
         self.assertEqual(rate(97, 99, 1), {"numerator": 97, "denominator": 99, "unknown": 1, "ratio": 97 / 99})
